@@ -1,0 +1,5 @@
+config.local.php
+certificados/
+*.log
+.DS_Store
+.vscode/
