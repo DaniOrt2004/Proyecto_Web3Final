@@ -3,3 +3,4 @@ certificados/
 *.log
 .DS_Store
 .vscode/
+*.bak
