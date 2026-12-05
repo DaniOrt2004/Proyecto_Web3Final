@@ -153,8 +153,8 @@
         <nav>
             <a href="#inicio">Inicio</a>
             <a href="#abogados">Abogados</a>
-            <a href="#">Iniciar sesión</a>
-            <a href="#">Registrarse</a>
+            <a href="/login.php">Iniciar sesión</a>
+            <a href="/registro.php">Registrarse</a>
         </nav>
     </header>
 
@@ -204,117 +204,113 @@
     </footer>
 
     <script>
-        // Abogados de ejemplo
-        const abogados = [
-            {
-                nombre: "Ana Rodríguez",
-                especialidad: "Familiar",
-                experiencia: 5,
-                calificacion: 4.8
-            },
-            {
-                nombre: "Carlos Mendoza",
-                especialidad: "Penal",
-                experiencia: 8,
-                calificacion: 4.6
-            },
-            {
-                nombre: "María López",
-                especialidad: "Civil",
-                experiencia: 4,
-                calificacion: 4.9
-            },
-            {
-                nombre: "Luis Fernández",
-                especialidad: "Laboral",
-                experiencia: 6,
-                calificacion: 4.7
-            }
-        ];
+let abogados = [];
 
-        function mostrarAbogados(lista) {
-            const contenedor =
-                document.getElementById("listaAbogados");
+function mostrarAbogados(lista) {
+    const contenedor = document.getElementById("listaAbogados");
+    contenedor.replaceChildren();
 
-            contenedor.innerHTML = "";
+    if (lista.length === 0) {
+        contenedor.textContent = "No se encontraron abogados.";
+        return;
+    }
 
-            if (lista.length === 0) {
-                contenedor.textContent =
-                    "No se encontraron abogados.";
-                return;
-            }
+    lista.forEach(abogado => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "tarjeta";
 
-            lista.forEach(abogado => {
-                const tarjeta = document.createElement("div");
-                tarjeta.className = "tarjeta";
+        const nombre = document.createElement("h3");
+        nombre.textContent = abogado.nombre;
 
-                const nombre = document.createElement("h3");
-                nombre.textContent = abogado.nombre;
+        const especialidad = document.createElement("p");
+        especialidad.className = "especialidad";
+        especialidad.textContent = abogado.especialidades ||
+            "Especialidades aún no registradas";
 
-                const especialidad = document.createElement("p");
-                especialidad.className = "especialidad";
-                especialidad.textContent =
-                    "Derecho " + abogado.especialidad;
+        const experiencia = document.createElement("p");
+        experiencia.textContent =
+            "Experiencia: " + abogado.experiencia + " años";
 
-                const experiencia = document.createElement("p");
-                experiencia.textContent =
-                    "Experiencia: " +
-                    abogado.experiencia + " años";
+        const ciudad = document.createElement("p");
+        ciudad.textContent = "Ciudad: " +
+            (abogado.ciudad || "No indicada");
 
-                const calificacion = document.createElement("p");
-                calificacion.className = "calificacion";
-                calificacion.textContent =
-                    "★ " + abogado.calificacion + " / 5";
+        const calificacion = document.createElement("p");
+        calificacion.className = "calificacion";
 
-                const boton = document.createElement("button");
-                boton.textContent = "Ver perfil";
-                boton.addEventListener("click", () => {
-                    alert(
-                        "Perfil de " + abogado.nombre +
-                        "\nEspecialidad: Derecho " +
-                        abogado.especialidad +
-                        "\nExperiencia: " +
-                        abogado.experiencia + " años"
-                    );
-                });
+        calificacion.textContent = abogado.calificacion !== null
+            ? "★ " + abogado.calificacion + " / 5 (" +
+              abogado.total_resenas + " reseña(s))"
+            : "Sin calificaciones todavía";
 
-                tarjeta.append(
-                    nombre,
-                    especialidad,
-                    experiencia,
-                    calificacion,
-                    boton
-                );
+        const boton = document.createElement("button");
+        boton.textContent = "Ver perfil";
 
-                contenedor.appendChild(tarjeta);
-            });
+        boton.addEventListener("click", () => {
+            window.location.href =
+                "/perfil-abogado.php?id=" +
+                encodeURIComponent(abogado.id_abogado);
+        });
+
+        tarjeta.append(
+            nombre,
+            especialidad,
+            experiencia,
+            ciudad,
+            calificacion,
+            boton
+        );
+
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+function buscarAbogados() {
+    const nombre = document.getElementById("buscarNombre")
+        .value.trim().toLocaleLowerCase("es");
+
+    const especialidad = document.getElementById("buscarEspecialidad")
+        .value.trim().toLocaleLowerCase("es");
+
+    const resultados = abogados.filter(abogado => {
+        const coincideNombre = abogado.nombre
+            .toLocaleLowerCase("es")
+            .includes(nombre);
+
+        const coincideEspecialidad = !especialidad ||
+            abogado.especialidades.toLocaleLowerCase("es")
+                .includes(especialidad);
+
+        return coincideNombre && coincideEspecialidad;
+    });
+
+    mostrarAbogados(resultados);
+}
+
+async function cargarAbogados() {
+    const contenedor = document.getElementById("listaAbogados");
+    contenedor.textContent = "Cargando abogados...";
+
+    try {
+        const respuesta = await fetch("/api-abogados.php");
+
+        if (!respuesta.ok) {
+            throw new Error("Error al consultar la API");
         }
 
-        function buscarAbogados() {
-            const nombre =
-                document.getElementById("buscarNombre")
-                .value.toLowerCase();
+        const datos = await respuesta.json();
 
-            const especialidad =
-                document.getElementById("buscarEspecialidad")
-                .value;
-
-            const resultados = abogados.filter(abogado => {
-                const coincideNombre =
-                    abogado.nombre.toLowerCase().includes(nombre);
-
-                const coincideEspecialidad =
-                    especialidad === "" ||
-                    abogado.especialidad === especialidad;
-
-                return coincideNombre && coincideEspecialidad;
-            });
-
-            mostrarAbogados(resultados);
-        }
-
+        abogados = datos.abogados || [];
         mostrarAbogados(abogados);
-    </script>
+    } catch (error) {
+        console.error(error);
+        contenedor.textContent =
+            "No fue posible cargar los abogados. Intenta nuevamente.";
+    }
+}
+
+cargarAbogados();
+</script>
 
 </body>
 </html>

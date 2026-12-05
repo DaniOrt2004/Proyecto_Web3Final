@@ -64,6 +64,11 @@ h1{font-size:30px}
 
 <nav style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:30px">
 
+<a href="/editar-perfil.php"
+style="background:#d5b77b;color:#172b4d;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:bold">
+Editar perfil
+</a>
+
 <a href="/servicios-abogado.php"
 style="background:#172b4d;color:white;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:bold">
 Mis servicios
