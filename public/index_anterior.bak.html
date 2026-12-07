@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LegalConecta - Buscar Abogados</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #263445;
+        }
+
+        header {
+            background-color: #172b4d;
+            color: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+
+        .principal {
+            background-color: #243f65;
+            color: white;
+            text-align: center;
+            padding: 70px 20px;
+        }
+
+        .principal h1 {
+            font-size: 34px;
+        }
+
+        .buscador {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input, select {
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            min-width: 200px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 13px 20px;
+            background-color: #d5b77b;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #c7a45f;
+        }
+
+        .contenido {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .lista-abogados {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit, minmax(250px, 1fr)
+            );
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px #00000015;
+        }
+
+        .tarjeta h3 {
+            margin-bottom: 8px;
+        }
+
+        .especialidad {
+            color: #315b91;
+            font-weight: bold;
+        }
+
+        .calificacion {
+            color: #a07520;
+            margin: 15px 0;
+        }
+
+        .tarjeta button {
+            width: 100%;
+        }
+
+        footer {
+            background-color: #172b4d;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 60px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                justify-content: center;
+                text-align: center;
+            }
+
+            nav a {
+                margin: 0 8px;
+            }
+
+            .principal h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">LegalConecta</div>
+
+        <nav>
+            <a href="#inicio">Inicio</a>
+            <a href="#abogados">Abogados</a>
+            <a href="/login.php">Iniciar sesión</a>
+            <a href="/registro.php">Registrarse</a>
+        </nav>
+    </header>
+
+    <section class="principal" id="inicio">
+        <h1>Encuentra al abogado que necesitas</h1>
+
+        <p>
+            Busca abogados por especialidad y conoce
+            los servicios que ofrecen.
+        </p>
+
+        <div class="buscador">
+            <input
+                type="text"
+                id="buscarNombre"
+                placeholder="Buscar abogado..."
+            >
+
+            <select id="buscarEspecialidad">
+                <option value="">Todas las especialidades</option>
+                <option value="Penal">Derecho Penal</option>
+                <option value="Civil">Derecho Civil</option>
+                <option value="Familiar">Derecho Familiar</option>
+                <option value="Laboral">Derecho Laboral</option>
+            </select>
+
+            <button onclick="buscarAbogados()">
+                Buscar
+            </button>
+        </div>
+    </section>
+
+    <main class="contenido" id="abogados">
+        <h2>Abogados disponibles</h2>
+
+        <p>
+            Revisa los perfiles y encuentra un abogado
+            según el servicio que necesitas.
+        </p>
+
+        <div class="lista-abogados" id="listaAbogados">
+        </div>
+    </main>
+
+    <footer>
+        <p>LegalConecta - Proyecto universitario</p>
+    </footer>
+
+    <script>
+let abogados = [];
+
+function mostrarAbogados(lista) {
+    const contenedor = document.getElementById("listaAbogados");
+    contenedor.replaceChildren();
+
+    if (lista.length === 0) {
+        contenedor.textContent = "No se encontraron abogados.";
+        return;
+    }
+
+    lista.forEach(abogado => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "tarjeta";
+
+        const nombre = document.createElement("h3");
+        nombre.textContent = abogado.nombre;
+
+        const especialidad = document.createElement("p");
+        especialidad.className = "especialidad";
+        especialidad.textContent = abogado.especialidades ||
+            "Especialidades aún no registradas";
+
+        const experiencia = document.createElement("p");
+        experiencia.textContent =
+            "Experiencia: " + abogado.experiencia + " años";
+
+        const ciudad = document.createElement("p");
+        ciudad.textContent = "Ciudad: " +
+            (abogado.ciudad || "No indicada");
+
+        const calificacion = document.createElement("p");
+        calificacion.className = "calificacion";
+
+        calificacion.textContent = abogado.calificacion !== null
+            ? "★ " + abogado.calificacion + " / 5 (" +
+              abogado.total_resenas + " reseña(s))"
+            : "Sin calificaciones todavía";
+
+        const boton = document.createElement("button");
+        boton.textContent = "Ver perfil";
+
+        boton.addEventListener("click", () => {
+            window.location.href =
+                "/perfil-abogado.php?id=" +
+                encodeURIComponent(abogado.id_abogado);
+        });
+
+        tarjeta.append(
+            nombre,
+            especialidad,
+            experiencia,
+            ciudad,
+            calificacion,
+            boton
+        );
+
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+function buscarAbogados() {
+    const nombre = document.getElementById("buscarNombre")
+        .value.trim().toLocaleLowerCase("es");
+
+    const especialidad = document.getElementById("buscarEspecialidad")
+        .value.trim().toLocaleLowerCase("es");
+
+    const resultados = abogados.filter(abogado => {
+        const coincideNombre = abogado.nombre
+            .toLocaleLowerCase("es")
+            .includes(nombre);
+
+        const coincideEspecialidad = !especialidad ||
+            abogado.especialidades.toLocaleLowerCase("es")
+                .includes(especialidad);
+
+        return coincideNombre && coincideEspecialidad;
+    });
+
+    mostrarAbogados(resultados);
+}
+
+async function cargarAbogados() {
+    const contenedor = document.getElementById("listaAbogados");
+    contenedor.textContent = "Cargando abogados...";
+
+    try {
+        const respuesta = await fetch("/api-abogados.php");
+
+        if (!respuesta.ok) {
+            throw new Error("Error al consultar la API");
+        }
+
+        const datos = await respuesta.json();
+
+        abogados = datos.abogados || [];
+        mostrarAbogados(abogados);
+    } catch (error) {
+        console.error(error);
+        contenedor.textContent =
+            "No fue posible cargar los abogados. Intenta nuevamente.";
+    }
+}
+
+cargarAbogados();
+</script>
+
+</body>
+</html>

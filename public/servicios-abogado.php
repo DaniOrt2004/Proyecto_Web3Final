@@ -116,6 +116,10 @@ button:hover{background:#c5a568}
 .service{border-top:1px solid #e5e7eb;padding:18px 0}
 .service:first-child{border:0}
 .price{font-weight:bold;color:#846321}
+.edit-link{display:inline-block;background:#d5b77b;color:#172b4d;
+padding:11px 18px;border-radius:8px;text-decoration:none;
+font-weight:bold}
+.edit-link:hover{background:#c5a568}
 </style>
 </head>
 <body>
@@ -178,6 +182,13 @@ step="0.01" placeholder="Ej. 150.00">
 <?php if ($servicio['precio_referencial'] !== null): ?>
 <p class="price">Bs <?= esc($servicio['precio_referencial']) ?></p>
 <?php endif; ?>
+
+<p>
+<a class="edit-link"
+href="/editar-servicio.php?id=<?= (int)$servicio['id_servicio'] ?>">
+Editar servicio
+</a>
+</p>
 </article>
 <?php endforeach; ?>
 <?php endif; ?>

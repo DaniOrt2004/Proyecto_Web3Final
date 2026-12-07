@@ -1,0 +1,149 @@
+:root {
+    --azul: #142640;
+    --azul-secundario: #223b5d;
+    --dorado: #c9a66b;
+    --fondo: #f5f7fb;
+    --blanco: #ffffff;
+    --texto: #1c2d43;
+    --gris: #64748b;
+    --borde: #e1e7ef;
+    --radio: 14px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    line-height: 1.6;
+}
+
+.lc-header {
+    background: var(--azul);
+    color: var(--blanco);
+    padding: 17px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.lc-logo {
+    color: var(--blanco);
+    text-decoration: none;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.lc-logo span {
+    color: var(--dorado);
+}
+
+.lc-nav {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.lc-nav a {
+    color: #e8edf5;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.lc-nav a:hover {
+    color: var(--dorado);
+}
+
+.lc-container {
+    width: min(1120px, 92%);
+    margin: 35px auto;
+}
+
+.lc-card {
+    background: var(--blanco);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 26px;
+    box-shadow: 0 8px 28px rgba(20, 38, 64, .05);
+}
+
+.lc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--azul);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 19px;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.lc-btn:hover {
+    background: var(--azul-secundario);
+}
+
+.lc-btn-gold {
+    background: var(--dorado);
+    color: var(--azul);
+}
+
+.lc-btn-gold:hover {
+    background: #b89254;
+}
+
+.lc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.lc-input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--borde);
+    border-radius: 9px;
+    font: inherit;
+}
+
+.lc-input:focus {
+    outline: 2px solid var(--dorado);
+    outline-offset: 1px;
+}
+
+.lc-muted {
+    color: var(--gris);
+}
+
+.lc-footer {
+    margin-top: 60px;
+    background: var(--azul);
+    color: #d7e0ed;
+    padding: 32px 6%;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .lc-header {
+        align-items: flex-start;
+    }
+
+    .lc-nav {
+        gap: 14px;
+    }
+
+    .lc-card {
+        padding: 20px;
+    }
+}
