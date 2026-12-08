@@ -63,6 +63,96 @@
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tarjeta{transition:none}}
   </style>
 <link rel="stylesheet" href="/assets/interfaz.css">
+<style>
+.lista-abogados {
+    gap: 24px;
+}
+.tarjeta {
+    padding: 25px;
+    border-radius: 18px;
+    border-top: 3px solid #c9a66b;
+    gap: 16px;
+}
+.lawyer-head {
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e4eaf0;
+}
+.avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #e8eef5;
+    border: 2px solid #c9a66b;
+    overflow: hidden;
+}
+.avatar svg {
+    width: 100%;
+    height: 100%;
+}
+.tarjeta h3 {
+    font-size: 19px;
+    line-height: 1.4;
+}
+.specialty-line {
+    background: #eef2f7;
+    color: #203a59;
+    padding: 12px;
+    border-radius: 9px;
+    line-height: 1.6;
+}
+.lawyer-meta {
+    font-size: 14px;
+}
+.rating {
+    padding: 12px;
+}
+.profile-btn {
+    padding: 14px;
+    border-radius: 10px;
+}
+</style>
+<style>
+.search-grid {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 18px;
+}
+.search-grid input,
+.search-grid select {
+    box-sizing: border-box;
+}
+.search-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.clear-button {
+    background: white;
+    color: #142640;
+    border: 1px solid #c9a66b;
+    border-radius: 9px;
+    padding: 12px 22px;
+    font-weight: 700;
+}
+.clear-button:hover {
+    background: #f4eee3;
+}
+@media(max-width: 850px) {
+    .search-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+}
+@media(max-width: 530px) {
+    .search-grid {
+        grid-template-columns: 1fr;
+    }
+    .search-actions button {
+        width: 100%;
+    }
+}
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -81,7 +171,13 @@
     </div>
   </header>
 
-  <section class="hero" id="inicio">
+    <div class="lc-demo-banner" role="note">
+      <div class="wrap">
+          <strong>Proyecto académico de demostración</strong>
+          <p>LegalConecta es un prototipo universitario. Los perfiles, servicios y reseñas de ejemplo son ficticios. No constituye una oferta real de asesoramiento jurídico. No introduzcas información legal o personal sensible.</p>
+      </div>
+  </div>
+<section class="hero" id="inicio">
     <div class="wrap hero-inner">
       <div>
         <span class="eyebrow">Plataforma de servicios jurídicos</span>
@@ -116,7 +212,40 @@
           <div class="field"><label for="buscarNombre">Nombre del abogado</label><input id="buscarNombre" type="search" placeholder="Ej. Roberto Vargas" autocomplete="off"></div>
           <div class="field"><label for="buscarEspecialidad">Especialidad jurídica</label><select id="buscarEspecialidad"><option value="">Todas las especialidades</option><option value="Derecho Penal">Derecho Penal</option><option value="Derecho Civil">Derecho Civil</option><option value="Derecho Familiar">Derecho Familiar</option><option value="Derecho Laboral">Derecho Laboral</option><option value="Derecho Comercial">Derecho Comercial</option><option value="Derecho Administrativo">Derecho Administrativo</option></select></div>
           <div class="field"><label for="buscarCiudad">Ciudad</label><input id="buscarCiudad" type="search" placeholder="Todas las ciudades" autocomplete="off"></div>
-          <button class="search-button" type="submit">Buscar abogados</button>
+          <div class="field">
+<label for="buscarExperiencia">Experiencia mínima</label>
+<select id="buscarExperiencia">
+<option value="0">Cualquier experiencia</option>
+<option value="3">3 años o más</option>
+<option value="5">5 años o más</option>
+<option value="10">10 años o más</option>
+</select>
+</div>
+
+<div class="field">
+<label for="buscarCalificacion">Calificación mínima</label>
+<select id="buscarCalificacion">
+<option value="0">Todas las calificaciones</option>
+<option value="3">3 estrellas o más</option>
+<option value="4">4 estrellas o más</option>
+<option value="4.5">4.5 estrellas o más</option>
+</select>
+</div>
+
+<div class="field">
+<label for="ordenAbogados">Ordenar por</label>
+<select id="ordenAbogados">
+<option value="nombre">Nombre</option>
+<option value="calificacion">Mejor calificación</option>
+<option value="experiencia">Mayor experiencia</option>
+<option value="resenas">Más reseñas</option>
+</select>
+</div>
+
+<div class="search-actions">
+<button class="search-button" type="submit">Buscar abogados</button>
+<button class="clear-button" type="button" id="limpiarFiltros">Limpiar filtros</button>
+</div>
         </form>
       </div>
     </div>
@@ -179,7 +308,16 @@
         avatar.className = "avatar";
         avatar.setAttribute("aria-hidden", "true");
         const nombreAbogado = textoSeguro(abogado.nombre, "Profesional");
-        avatar.textContent = nombreAbogado.split(/\s+/).slice(0, 2).map(p => p.charAt(0)).join("").toUpperCase();
+        const tonos = ["#203a59", "#435b70", "#344b40", "#665547", "#4d526b"];
+        const indice = Math.abs(Number(abogado.id_abogado) || 0) % tonos.length;
+        avatar.innerHTML = `
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" fill="#e8eef5"/>
+            <circle cx="50" cy="35" r="20" fill="#c9a66b"/>
+            <path d="M12 100V88Q12 61 50 61Q88 61 88 88V100Z" fill="${tonos[indice]}"/>
+            <path d="M36 64L50 84L64 64" fill="#ffffff"/>
+            <path d="M47 78H53L56 96H44Z" fill="#c9a66b"/>
+          </svg>`;
         const identidad = document.createElement("div");
         const nombre = document.createElement("h3");
         nombre.textContent = nombreAbogado;
@@ -187,6 +325,12 @@
         rol.className = "lawyer-role";
         rol.textContent = "Perfil profesional";
         identidad.append(nombre, rol);
+        if (abogado.es_demo === true) {
+            const etiqueta = document.createElement("span");
+            etiqueta.className = "lc-demo-tag";
+            etiqueta.textContent = "Perfil de demostración";
+            identidad.appendChild(etiqueta);
+        }
         cabecera.append(avatar, identidad);
         const especialidad = document.createElement("div");
         especialidad.className = "specialty-line";
@@ -212,17 +356,46 @@
     }
 
     function buscarAbogados() {
-      const nombre = normalizar(document.getElementById("buscarNombre").value);
-      const especialidad = normalizar(document.getElementById("buscarEspecialidad").value);
-      const ciudad = normalizar(document.getElementById("buscarCiudad").value);
-      mostrarAbogados(abogados.filter(a =>
-        normalizar(a.nombre).includes(nombre) &&
-        (!especialidad || normalizar(a.especialidades).split(",").some(e => e.trim() === especialidad)) &&
-        normalizar(a.ciudad).includes(ciudad)
-      ));
-      document.getElementById("abogados").scrollIntoView({behavior:"smooth",block:"start"});
+        const nombre = normalizar(document.getElementById("buscarNombre").value);
+        const especialidad = normalizar(document.getElementById("buscarEspecialidad").value);
+        const ciudad = normalizar(document.getElementById("buscarCiudad").value);
+        const experiencia = Number(document.getElementById("buscarExperiencia").value);
+        const calificacion = Number(document.getElementById("buscarCalificacion").value);
+        const orden = document.getElementById("ordenAbogados").value;
+
+        const resultados = abogados.filter(a =>
+            normalizar(a.nombre).includes(nombre) &&
+            (!especialidad || normalizar(a.especialidades).split(",").some(e => e.trim() === especialidad)) &&
+            normalizar(a.ciudad).includes(ciudad) &&
+            Number(a.experiencia || 0) >= experiencia &&
+            (calificacion === 0 || (a.calificacion != null && Number(a.calificacion) >= calificacion))
+        );
+
+        resultados.sort((a,b) => {
+            if (orden === "calificacion") {
+                return (b.calificacion ?? -1) - (a.calificacion ?? -1) ||
+                    b.total_resenas - a.total_resenas;
+            }
+            if (orden === "experiencia") {
+                return b.experiencia - a.experiencia;
+            }
+            if (orden === "resenas") {
+                return b.total_resenas - a.total_resenas;
+            }
+            return a.nombre.localeCompare(b.nombre,"es");
+        });
+
+        mostrarAbogados(resultados);
+        document.getElementById("abogados").scrollIntoView({
+            behavior:"smooth",
+            block:"start"
+        });
     }
 
+    document.getElementById("limpiarFiltros").addEventListener("click", () => {
+        document.getElementById("formBusqueda").reset();
+        mostrarAbogados(abogados);
+    });
     document.getElementById("formBusqueda").addEventListener("submit", event => {
       event.preventDefault();
       buscarAbogados();
@@ -251,5 +424,6 @@
 <script>
 fetch('/api-sesion.php',{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{const doc=new DOMParser().parseFromString(html,'text/html');const menu=doc.querySelector('.lc-top');const header=document.querySelector('header');if(menu&&header)header.replaceWith(menu);}).catch(()=>{});
 </script>
+<script src="/assets/notificaciones.js" defer></script>
 </body>
 </html>

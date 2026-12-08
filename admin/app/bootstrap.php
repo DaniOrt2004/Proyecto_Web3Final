@@ -49,12 +49,29 @@ function db(): PDO {
 function init_session(): void {
     if (PHP_SAPI === 'cli') return;
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    session_name(defined('LC_PUBLIC') && LC_PUBLIC ? 'legalconecta_public' : 'legalconecta_admin');
+
+    $https = getenv('LC_FORCE_HTTPS') === '1'
+        || (!empty($_SERVER['HTTPS'])
+        && $_SERVER['HTTPS'] !== 'off');
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
+
+    session_name(
+        defined('LC_PUBLIC') && LC_PUBLIC
+            ? 'legalconecta_public'
+            : 'legalconecta_admin'
+    );
+
     session_set_cookie_params([
-        'lifetime'=>0, 'path'=>'/', 'httponly'=>true,
-        'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-        'samesite'=>'Lax'
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'secure' => $https,
+        'samesite' => 'Lax'
     ]);
+
     session_start();
 }
 function esc(?string $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }

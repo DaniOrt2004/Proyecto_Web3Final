@@ -4,3 +4,15 @@ certificados/
 .DS_Store
 .vscode/
 *.bak
+
+
+# Seguridad y despliegue
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.sql.gz
+*.zip

@@ -1,1 +1,150 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#142640;font:15px/1.6 "Segoe UI",Arial,sans-serif}body .lc-top{background:#fff;color:#142640;border-bottom:1px solid #e4eaf0;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:18px max(20px,calc((100% - 1160px)/2));}body .lc-top .lc-brand{display:flex;align-items:center;gap:6px;font-size:23px;font-weight:800;color:#142640;text-decoration:none;white-space:nowrap}.lc-brand span:last-child{color:#a57b3a}.lc-mark{display:grid;place-items:center;background:#142640;color:#c9a66b;width:40px;height:40px;border-radius:10px;margin-right:5px}.lc-top .lc-menu{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.lc-top .lc-menu a{font-size:14px;color:#142640;font-weight:600;text-decoration:none}.lc-menu form{margin:0}.lc-top .lc-menu button{width:auto;margin:0;padding:10px 15px;font-size:14px;background:#142640;color:white;border:0;border-radius:8px}main{max-width:1160px;margin:36px auto;padding:0 20px}body .card{border:1px solid #e4eaf0;border-radius:16px;box-shadow:0 8px 24px #14264008;background:white}main h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(28px,4vw,40px);line-height:1.2}main h2{font-size:22px}main button:not(.rechazar):not(.danger),.lc-action{background:#c9a66b;color:#142640;border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}main input:not([type=checkbox]):not([type=radio]):not([type=hidden]),main select,main textarea{max-width:100%;border:1px solid #ccd5e0;border-radius:9px;font:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b18b4d;outline-offset:3px}.card{overflow-wrap:anywhere}.lc-footer{padding:24px;text-align:center;color:#687b8e;border-top:1px solid #e4eaf0;margin-top:35px}.lc-hero{background:linear-gradient(120deg,#142640,#263f60);color:white;padding:28px;border-radius:18px;margin-bottom:24px}.lc-hero h1{margin:0}.lc-hero p{color:#dce4ee;margin-bottom:0}@media(max-width:600px){body .lc-top{padding:15px}.lc-top .lc-menu{gap:10px}main{padding:0 14px}.grid,.resumen{grid-template-columns:1fr!important}body .card{padding:20px}.lc-hero{padding:20px}}
+
+/* Notificaciones LegalConecta */
+
+.lc-notifications {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.lc-top .lc-menu .lc-bell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    padding: 0;
+    background: #edf1f6;
+    color: #142640;
+    border: 1px solid #dce4ed;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.lc-top .lc-menu .lc-bell:hover {
+    background: #e2e8f0;
+}
+
+.lc-notification-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #b94747;
+    color: white;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 20px;
+    font-size: 11px;
+    line-height: 19px;
+    font-weight: 800;
+}
+
+.lc-notification-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 14px);
+    width: 340px;
+    max-width: calc(100vw - 30px);
+    background: white;
+    border: 1px solid #e4eaf0;
+    border-top: 3px solid #c9a66b;
+    border-radius: 14px;
+    box-shadow: 0 15px 40px rgba(20,38,64,.18);
+    z-index: 999;
+    overflow: hidden;
+    color: #142640;
+}
+
+.lc-notification-panel[hidden],
+.lc-notification-count[hidden] {
+    display: none !important;
+}
+
+.lc-notification-heading {
+    padding: 16px 20px;
+    background: #142640;
+    color: white;
+}
+
+.lc-notification-list {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.lc-top .lc-menu .lc-notification-item {
+    display: block;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e4eaf0;
+    color: #142640;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.lc-top .lc-menu .lc-notification-item:hover {
+    background: #f0f3f8;
+}
+
+.lc-notification-empty {
+    padding: 22px;
+    color: #687b8e;
+    font-size: 14px;
+    text-align: center;
+}
+
+@media(max-width:600px) {
+    .lc-notification-panel {
+        position: fixed;
+        top: 110px;
+        right: 15px;
+        left: 15px;
+        width: auto;
+        max-width: none;
+    }
+}
+
+
+/* Identificacion de datos de demostracion */
+
+.lc-demo-banner {
+    background: #f8f3e9;
+    color: #665332;
+    border-bottom: 1px solid #e7d8ba;
+    padding: 15px 20px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.lc-demo-banner strong {
+    display: block;
+    color: #142640;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.lc-demo-banner p {
+    margin: 5px 0 0;
+}
+
+.lc-demo-profile {
+    border: 1px solid #e7d8ba;
+    border-left: 4px solid #c9a66b;
+    border-radius: 10px;
+    margin-bottom: 24px;
+}
+
+.lc-demo-tag {
+    display: inline-block;
+    background: #f8f0df;
+    color: #795b29;
+    border: 1px solid #e7d8ba;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-top: 6px;
+}

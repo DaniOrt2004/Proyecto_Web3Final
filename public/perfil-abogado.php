@@ -13,7 +13,11 @@ if (!$id || $id < 1) {
 
 $stmt = db()->prepare("
     SELECT a.id_abogado, a.descripcion, a.experiencia_anios,
-           a.ciudad, u.nombre, u.apellido
+           a.ciudad, u.nombre, u.apellido,
+           CASE
+               WHEN u.correo LIKE 'demo-v1-%@legalconecta.test'
+               THEN 1 ELSE 0
+           END AS es_demo
     FROM abogados a
     INNER JOIN usuarios u ON u.id_usuario = a.id_usuario
     WHERE a.id_abogado = ?
@@ -270,6 +274,97 @@ a:focus-visible{outline:3px solid #b18b4d;outline-offset:4px}
 }
 </style>
 <link rel="stylesheet" href="/assets/interfaz.css">
+<style>
+.hero {
+    border-top: 4px solid #c9a66b;
+    box-shadow: 0 15px 35px rgba(20,38,64,.12);
+}
+.identity {
+    gap: 26px;
+}
+.identity > div:last-child {
+    min-width: 0;
+}
+.hero .avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 3px solid #c9a66b;
+    overflow: hidden;
+    background: #e8eef5;
+}
+.hero .avatar svg {
+    width: 100%;
+    height: 100%;
+}
+.stat {
+    border-radius: 14px;
+    background: rgba(255,255,255,.07);
+}
+.stat strong {
+    overflow-wrap: anywhere;
+}
+.layout .card {
+    border-radius: 18px;
+    border-top: 3px solid #c9a66b;
+    box-shadow: 0 8px 25px rgba(20,38,64,.05);
+}
+.layout h2 {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e4eaf0;
+}
+.service {
+    background: #fcfdff;
+    border-radius: 14px;
+}
+.service .button {
+    background: #142640;
+    color: #ffffff;
+    padding: 14px 24px;
+}
+.service .button:hover {
+    background: #263f60;
+}
+.price {
+    color: #142640;
+    font-size: 30px;
+}
+.tag {
+    background: #edf2f7;
+    border: 1px solid #dce4ed;
+    color: #203a59;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.review {
+    border-left: 3px solid #c9a66b;
+    background: #fafbfd;
+}
+.back {
+    background: white;
+    padding: 12px 18px;
+    border: 1px solid #e4eaf0;
+    border-radius: 9px;
+}
+@media(max-width:550px) {
+    .hero .avatar {
+        width: 76px;
+        height: 76px;
+    }
+    .identity {
+        gap: 14px;
+    }
+    .hero {
+        padding: 22px;
+    }
+    .service {
+        padding: 16px;
+    }
+    .service .button {
+        width: 100%;
+    }
+}
+</style>
 </head>
 <body>
 
@@ -281,13 +376,38 @@ a:focus-visible{outline:3px solid #b18b4d;outline-offset:4px}
     ← Volver al directorio de abogados
 </a>
 
+<div class="lc-demo-banner lc-demo-profile" role="note">
+    <strong>Proyecto académico de demostración</strong>
+    <?php if ((bool)$abogado['es_demo']): ?>
+        <p>Este perfil es ficticio. Sus servicios, experiencia y reseñas corresponden a datos de demostración.</p>
+    <?php else: ?>
+        <p>Esta plataforma es un prototipo universitario y no ofrece asesoramiento jurídico real.</p>
+    <?php endif; ?>
+    <p>No introduzcas información legal o personal sensible.</p>
+</div>
+
 <section class="hero">
     <div class="identity">
-        <div class="avatar">
-            <?= esc(mb_strtoupper(mb_substr($abogado['nombre'],0,1).mb_substr($abogado['apellido'],0,1))) ?>
-        </div>
+        <div class="avatar" aria-hidden="true">
+    <?php
+    $tonos = ["#203a59", "#435b70", "#344b40", "#665547", "#4d526b"];
+    $tono = $tonos[(int)$abogado['id_abogado'] % count($tonos)];
+    ?>
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" fill="#e8eef5"/>
+        <circle cx="50" cy="35" r="20" fill="#c9a66b"/>
+        <path d="M12 100V88Q12 61 50 61Q88 61 88 88V100Z"
+              fill="<?= esc($tono) ?>"/>
+        <path d="M36 64L50 84L64 64" fill="#ffffff"/>
+        <path d="M47 78H53L56 96H44Z" fill="#c9a66b"/>
+    </svg>
+</div>
         <div>
-            <div class="verified">Perfil profesional aprobado</div>
+                        <?php if ((bool)$abogado['es_demo']): ?>
+                <span class="lc-demo-tag">Perfil de demostración</span>
+            <?php else: ?>
+                <div class="verified">Perfil profesional aprobado</div>
+            <?php endif; ?>
             <h1><?= esc($abogado['nombre'].' '.$abogado['apellido']) ?></h1>
             <div class="subtitle">
                 <?= esc($especialidades ? implode(' · ', $especialidades) : 'Profesional jurídico') ?>
@@ -391,7 +511,7 @@ a:focus-visible{outline:3px solid #b18b4d;outline-offset:4px}
         <h2>Información profesional</h2>
         <p class="muted"><strong>Ciudad:</strong><br><?= esc($abogado['ciudad'] ?? 'No indicada') ?></p>
         <p class="muted"><strong>Experiencia:</strong><br><?= (int)$abogado['experiencia_anios'] ?> años</p>
-        <p class="muted"><strong>Estado:</strong><br>Perfil aprobado por la administración.</p>
+        <p class="muted"><strong>Estado:</strong><br>Perfil aprobado dentro de la plataforma académica.</p>
     </section>
 
     <section class="card">

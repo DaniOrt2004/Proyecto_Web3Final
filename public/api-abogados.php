@@ -18,6 +18,10 @@ try {
         SELECT
             a.id_abogado,
             CONCAT(u.nombre, ' ', u.apellido) AS nombre,
+            CASE
+                WHEN u.correo LIKE 'demo-v1-%@legalconecta.test'
+                THEN 1 ELSE 0
+            END AS es_demo,
             a.ciudad,
             a.descripcion,
             a.experiencia_anios AS experiencia,
@@ -61,6 +65,7 @@ try {
     $abogados = db()->query($sql)->fetchAll();
 
     foreach ($abogados as &$abogado) {
+        $abogado['es_demo'] = (bool)$abogado['es_demo'];
         $abogado['id_abogado'] = (int)$abogado['id_abogado'];
         $abogado['experiencia'] = (int)$abogado['experiencia'];
         $abogado['total_resenas'] = (int)$abogado['total_resenas'];
