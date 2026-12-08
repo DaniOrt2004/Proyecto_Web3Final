@@ -23,7 +23,7 @@ function settings(): array {
         return $cfg;
     }
 
-    if (!is_file($path)) {
+    if (!is_readable($path)) {
         throw new RuntimeException('Falta la configuracion local.');
     }
 
@@ -34,7 +34,7 @@ function db(): PDO {
     static $pdo = null;
     if ($pdo !== null) return $pdo;
     $cfg = settings();
-    if (!is_file($cfg['ssl_ca'])) throw new RuntimeException('No se encuentra el certificado CA de Aiven. Revisa ssl_ca en config.local.php.');
+    if (!is_readable($cfg['ssl_ca'])) throw new RuntimeException('No se encuentra el certificado CA de Aiven. Revisa ssl_ca en config.local.php.');
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['database']);
     $opts = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
