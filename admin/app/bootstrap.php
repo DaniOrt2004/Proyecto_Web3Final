@@ -80,14 +80,14 @@ function current_admin(): ?array {
 }
 function require_admin(): array {
     $admin = current_admin();
-    if (!$admin) { unset($_SESSION['admin_id']); go('/login.php'); }
+    if (!$admin) { unset($_SESSION['admin_id']); go('login.php'); }
     return $admin;
 }
 function flash(string $message): void { init_session(); $_SESSION['flash'] = $message; }
 function get_flash(): string { init_session(); $m = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']); return $m; }
 function render_header(string $title, ?array $admin = null): void {
     $name = $admin ? esc($admin['nombre']) : '';
-    $nav = $admin ? '<nav><a href="/dashboard.php">Panel</a><a href="/historial.php">Historial</a><span>Sesión: '.$name.'</span><form method="post" action="/logout.php"><input type="hidden" name="csrf" value="'.esc(csrf_token()).'"><button type="submit">Salir</button></form></nav>' : '';
-    echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.esc($title).' | LegalConecta</title><link rel="stylesheet" href="/assets/style.css"></head><body><header class="top"><div class="wrap top-inner"><strong>LegalConecta <small>Administración</small></strong>'.$nav.'</div></header><main class="wrap">';
+    $nav = $admin ? '<nav><a href="dashboard.php">Panel</a><a href="historial.php">Historial</a><span>Sesión: '.$name.'</span><form method="post" action="logout.php"><input type="hidden" name="csrf" value="'.esc(csrf_token()).'"><button type="submit">Salir</button></form></nav>' : '';
+    echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.esc($title).' | LegalConecta</title><link rel="stylesheet" href="assets/style.css"></head><body><header class="top"><div class="wrap top-inner"><strong>LegalConecta <small>Administración</small></strong>'.$nav.'</div></header><main class="wrap">';
 }
 function render_footer(): void { echo '</main><footer class="wrap muted foot">LegalConecta — módulo de administrador</footer></body></html>'; }

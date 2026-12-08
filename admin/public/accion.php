@@ -34,4 +34,4 @@ try {
     if (isset($conn) && $conn->inTransaction()) $conn->rollBack();
     error_log($e->getMessage()); flash('No se pudo realizar la operación. Revisa si el registro existe y los permisos.');
 }
-go('/dashboard.php');
+go('dashboard.php');

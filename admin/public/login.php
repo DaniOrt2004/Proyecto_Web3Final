@@ -1,7 +1,7 @@
 <?php
 require dirname(__DIR__) . '/app/bootstrap.php';
 init_session();
-if (current_admin()) go('/dashboard.php');
+if (current_admin()) go('dashboard.php');
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 session_regenerate_id(true);
                 $_SESSION['admin_id'] = (int)$u['id_usuario'];
                 $_SESSION['login_attempts'] = [];
-                go('/dashboard.php');
+                go('dashboard.php');
             }
             $attempts[] = time(); $_SESSION['login_attempts'] = $attempts;
             $error = 'Correo o contraseña incorrectos.';
