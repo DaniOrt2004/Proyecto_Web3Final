@@ -129,9 +129,10 @@ button{margin-top:24px;padding:14px 22px;background:#d5b77b;color:#172b4d;border
 .success{background:#dcfce7;color:#166534}
 .resena{background:#f8fafc;padding:18px;border-radius:8px;white-space:pre-wrap}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/mis-solicitudes.php">Volver a mis solicitudes</a></p>
 
@@ -181,5 +182,6 @@ placeholder="Escribe tu opinión sobre la atención recibida"></textarea>
 <?php endif; ?>
 </section>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

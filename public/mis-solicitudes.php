@@ -128,10 +128,11 @@ h2{font-size:22px}
 }
 .info{line-height:1.8}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
 
-<header><a href="/">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 
 <main>
 <a class="volver" href="/panel-cliente.php">Volver a mi panel</a>
@@ -233,5 +234,6 @@ Calificar o ver reseña
 <?php endforeach; ?>
 
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

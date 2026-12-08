@@ -43,19 +43,14 @@ h1{font-size:30px}
 .precio{font-weight:bold;color:#876521}
 .etiqueta{display:inline-block;background:#e8edf5;padding:7px 12px;border-radius:20px;font-size:13px}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header>
-<div class="logo">LegalConecta</div>
-<form method="post" action="/logout.php">
-<input type="hidden" name="csrf" value="<?= esc(csrf_token()) ?>">
-<button type="submit">Cerrar sesión</button>
-</form>
-</header>
+<?php render_menu_publico(usuario_actual()); ?>
 
 <main>
-<h1>Bienvenido, <?= esc($usuario['nombre']) ?></h1>
-<p class="muted">Panel de cliente</p>
+<section class="lc-hero"><h1>Bienvenido, <?= esc($usuario['nombre']) ?></h1>
+<p class="muted">Panel de cliente</p></section>
 
 <section class="card">
 <h2>Mi cuenta</h2>
@@ -100,5 +95,6 @@ Solicitar servicio
 </div>
 <?php endif; ?>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

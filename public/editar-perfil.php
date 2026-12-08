@@ -162,9 +162,10 @@ button{background:#d5b77b;color:#172b4d;border:0;border-radius:8px;padding:14px 
 .error{background:#fee2e2;color:#991b1b}
 a{color:#172b4d}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/panel-abogado.php">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/panel-abogado.php">Volver a mi panel</a></p>
 
@@ -221,5 +222,6 @@ value="<?= (int)$especialidad['id_especialidad'] ?>"
 </form>
 </section>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

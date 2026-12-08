@@ -121,9 +121,10 @@ padding:11px 18px;border-radius:8px;text-decoration:none;
 font-weight:bold}
 .edit-link:hover{background:#c5a568}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a class="logo" href="/panel-abogado.php">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/panel-abogado.php">Volver a mi panel</a></p>
 <h1>Mis servicios jurídicos</h1>
@@ -194,5 +195,6 @@ Editar servicio
 <?php endif; ?>
 </section>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+define('LC_PUBLIC', true);
 require_once dirname(__DIR__) . '/admin/app/bootstrap.php';
 
 function usuario_actual(): ?array
@@ -40,7 +41,8 @@ function exigir_usuario(?string $rol = null): array
 
     if ($rol !== null && $usuario['rol'] !== $rol) {
         http_response_code(403);
-        exit('No tienes permiso para acceder a esta pagina.');
+        render_acceso_denegado($usuario);
+        exit;
     }
 
     return $usuario;
@@ -74,4 +76,20 @@ function cerrar_sesion_usuario(): void
     }
 
     session_destroy();
+}
+
+function render_acceso_denegado(array $usuario): void {
+    echo '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acceso restringido | LegalConecta</title><link rel="stylesheet" href="/assets/interfaz.css"><body>';
+    render_menu_publico($usuario);
+    echo '<main><section class="card"><h1>Acceso restringido</h1><p>Esta función no está disponible para tu tipo de cuenta.</p><a class="lc-action" href="'.($usuario['rol']==='abogado'?'/panel-abogado.php':'/panel-cliente.php').'">Volver a mi panel</a></section></main></body></html>';
+}
+function render_menu_publico(?array $cuenta): void {
+    $links = ['/index.html'=>'Inicio','/index.html#abogados'=>'Buscar abogados'];
+    if (!$cuenta) $links += ['/login.php'=>'Iniciar sesión','/registro.php'=>'Crear cuenta'];
+    elseif ($cuenta['rol']==='cliente') $links += ['/panel-cliente.php'=>'Mi panel','/mis-solicitudes.php'=>'Mis solicitudes'];
+    elseif ($cuenta['rol']==='abogado') $links += ['/panel-abogado.php'=>'Mi panel','/editar-perfil.php'=>'Mi perfil','/servicios-abogado.php'=>'Mis servicios','/solicitudes-abogado.php'=>'Solicitudes','/resenas-abogado.php'=>'Reseñas'];
+    echo '<header class="lc-top"><a class="lc-brand" href="/index.html"><span class="lc-mark">§</span> Legal<span>Conecta</span></a><nav class="lc-menu">';
+    foreach ($links as $url=>$label) echo '<a href="'.esc($url).'">'.esc($label).'</a>';
+    if ($cuenta) echo '<form method="post" action="/logout.php"><input type="hidden" name="csrf" value="'.esc(csrf_token()).'"><button type="submit">Cerrar sesión</button></form>';
+    echo '</nav></header>';
 }

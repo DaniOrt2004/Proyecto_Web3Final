@@ -50,15 +50,10 @@ h1{font-size:30px}
 .aprobado{background:#dcfce7;color:#166534}
 .rechazado{background:#fee2e2;color:#991b1b}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header>
-<div class="logo">LegalConecta</div>
-<form method="post" action="/logout.php">
-<input type="hidden" name="csrf" value="<?= esc(csrf_token()) ?>">
-<button type="submit">Cerrar sesión</button>
-</form>
-</header>
+<?php render_menu_publico(usuario_actual()); ?>
 
 <main>
 
@@ -85,8 +80,8 @@ Mis reseñas
 </a>
 
 </nav>
-<h1>Bienvenido, <?= esc($usuario['nombre']) ?></h1>
-<p class="muted">Panel profesional del abogado</p>
+<section class="lc-hero"><h1>Bienvenido, <?= esc($usuario['nombre']) ?></h1>
+<p class="muted">Panel profesional del abogado</p></section>
 
 <section class="card">
 <h2>Estado de verificación</h2>
@@ -120,5 +115,6 @@ Mis reseñas
 </section>
 <?php endif; ?>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

@@ -48,9 +48,10 @@ a{color:#172b4d}
 .muted{color:#64748b}
 .comentario{background:#f8fafc;padding:16px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/panel-abogado.php">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/panel-abogado.php">Volver a mi panel</a></p>
 
@@ -85,5 +86,6 @@ a{color:#172b4d}
 </article>
 <?php endforeach; ?>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

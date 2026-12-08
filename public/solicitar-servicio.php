@@ -126,9 +126,10 @@ a{color:#172b4d}
 .error{background:#fee2e2;color:#991b1b}
 .success{background:#dcfce7;color:#166534}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/panel-cliente.php">Volver a mi panel</a></p>
 
@@ -174,5 +175,6 @@ Bs <?= esc($servicio['precio_referencial']) ?>
 </form>
 </section>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

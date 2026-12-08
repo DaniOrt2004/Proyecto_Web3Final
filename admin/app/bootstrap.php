@@ -25,7 +25,7 @@ function db(): PDO {
 function init_session(): void {
     if (PHP_SAPI === 'cli') return;
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    session_name('legalconecta_admin');
+    session_name(defined('LC_PUBLIC') && LC_PUBLIC ? 'legalconecta_public' : 'legalconecta_admin');
     session_set_cookie_params([
         'lifetime'=>0, 'path'=>'/', 'httponly'=>true,
         'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
@@ -34,7 +34,7 @@ function init_session(): void {
     session_start();
 }
 function esc(?string $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function go(string $url): never { header('Location: ' . $url); exit; }
+function go(string $url): void { header('Location: ' . $url); exit; }
 function csrf_token(): string {
     init_session();
     if (!isset($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -63,7 +63,7 @@ function flash(string $message): void { init_session(); $_SESSION['flash'] = $me
 function get_flash(): string { init_session(); $m = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']); return $m; }
 function render_header(string $title, ?array $admin = null): void {
     $name = $admin ? esc($admin['nombre']) : '';
-    $nav = $admin ? '<nav><a href="/dashboard.php">Panel</a><span>Sesión: '.$name.'</span><form method="post" action="/logout.php"><input type="hidden" name="csrf" value="'.esc(csrf_token()).'"><button type="submit">Salir</button></form></nav>' : '';
+    $nav = $admin ? '<nav><a href="/dashboard.php">Panel</a><a href="/historial.php">Historial</a><span>Sesión: '.$name.'</span><form method="post" action="/logout.php"><input type="hidden" name="csrf" value="'.esc(csrf_token()).'"><button type="submit">Salir</button></form></nav>' : '';
     echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.esc($title).' | LegalConecta</title><link rel="stylesheet" href="/assets/style.css"></head><body><header class="top"><div class="wrap top-inner"><strong>LegalConecta <small>Administración</small></strong>'.$nav.'</div></header><main class="wrap">';
 }
 function render_footer(): void { echo '</main><footer class="wrap muted foot">LegalConecta — módulo de administrador</footer></body></html>'; }

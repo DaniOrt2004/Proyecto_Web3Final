@@ -144,9 +144,10 @@ button.rechazar{background:#fee2e2;color:#991b1b}
 .error{background:#fee2e2;color:#991b1b}
 .mensaje{white-space:pre-wrap;line-height:1.6;background:#f8fafc;padding:16px;border-radius:8px}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/panel-abogado.php">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <p><a href="/panel-abogado.php">Volver a mi panel</a></p>
 <h1>Solicitudes recibidas</h1>
@@ -231,5 +232,6 @@ Rechazar solicitud
 </section>
 <?php endforeach; ?>
 </main>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>

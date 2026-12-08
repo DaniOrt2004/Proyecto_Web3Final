@@ -127,9 +127,10 @@ button:hover{background:#c5a568}
 .enlace a{color:#172b4d}
 @media(max-width:600px){.card{padding:24px}}
 </style>
+<link rel="stylesheet" href="/assets/interfaz.css">
 </head>
 <body>
-<header><a href="/">LegalConecta</a></header>
+<?php render_menu_publico(usuario_actual()); ?>
 <main>
 <section class="card">
 <h1>Crear una cuenta</h1>
@@ -211,5 +212,6 @@ function actualizarCampos() {
 rol.addEventListener('change', actualizarCampos);
 actualizarCampos();
 </script>
+<footer class="lc-footer">LegalConecta · Plataforma de servicios jurídicos</footer>
 </body>
 </html>
