@@ -55,10 +55,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (
                 $cuenta &&
                 $cuenta['estado'] === 'activo' &&
-                in_array($cuenta['rol'], ['cliente', 'abogado'], true) &&
+                in_array($cuenta['rol'], ['cliente', 'abogado', 'administrador'], true) &&
                 password_verify($contrasena, $cuenta['contrasena'])
             ) {
-                iniciar_sesion_usuario($cuenta);
+                if ($cuenta['rol'] === 'administrador') {
+    $_SESSION['intentos_login'] = [];
+    session_write_close();
+
+    session_name('legalconecta_admin');
+    session_id('');
+
+    if (!session_start()) {
+        throw new RuntimeException('Error de sesion administrativa.');
+    }
+
+    session_regenerate_id(true);
+    $_SESSION = [];
+    $_SESSION['admin_id'] = (int)$cuenta['id_usuario'];
+    $_SESSION['login_attempts'] = [];
+
+    session_write_close();
+
+    header('Location: /admin/dashboard.php', true, 303);
+    exit;
+}
+
+iniciar_sesion_usuario($cuenta);
 
                 $_SESSION['intentos_login'] = [];
 
