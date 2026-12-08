@@ -3,9 +3,33 @@ declare(strict_types=1);
 
 function settings(): array {
     $path = dirname(__DIR__) . '/config.local.php';
-    if (!is_file($path)) throw new RuntimeException('Falta config.local.php. Copia config.example.php y completa tus datos.');
+
+    if (getenv('DB_HOST') !== false) {
+        $cfg = [
+            'host' => getenv('DB_HOST'),
+            'port' => (int)(getenv('DB_PORT') ?: 3306),
+            'database' => getenv('DB_NAME'),
+            'username' => getenv('DB_USER'),
+            'password' => getenv('DB_PASSWORD'),
+            'ssl_ca' => getenv('DB_SSL_CA'),
+        ];
+
+        foreach (['host', 'database', 'username', 'password', 'ssl_ca'] as $key) {
+            if ($cfg[$key] === false || $cfg[$key] === '') {
+                throw new RuntimeException('Configuracion de base de datos incompleta.');
+            }
+        }
+
+        return $cfg;
+    }
+
+    if (!is_file($path)) {
+        throw new RuntimeException('Falta la configuracion local.');
+    }
+
     return require $path;
 }
+
 function db(): PDO {
     static $pdo = null;
     if ($pdo !== null) return $pdo;
