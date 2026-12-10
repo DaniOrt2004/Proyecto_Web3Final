@@ -99,6 +99,12 @@ Route::middleware(['auth', 'active.account', 'throttle:60,1'])->group(function (
     Route::post('/api-resenas.php', [ResenasController::class, 'crear']);
     Route::get('/admin/api/dashboard', [AdministracionController::class, 'dashboard']);
     Route::get('/admin/api/abogados', [AdministracionController::class, 'abogados']);
+    Route::get('/admin/api/usuarios', [AdministracionController::class, 'usuarios']);
+    Route::get('/admin/api/servicios', [AdministracionController::class, 'servicios']);
+    Route::patch('/admin/api/servicios/{id}', [AdministracionController::class, 'cambiarServicio']);
+    Route::get('/admin/api/solicitudes', [AdministracionController::class, 'solicitudes']);
+    Route::get('/admin/api/resenas', [AdministracionController::class, 'resenas']);
+    Route::patch('/admin/api/resenas/{id}', [AdministracionController::class, 'moderarResena']);
     Route::get('/admin/api/abogados/{id}/documentos', [AdministracionController::class, 'documentos']);
     Route::patch('/admin/api/documentos/{id}', [AdministracionController::class, 'revisarDocumento']);
     Route::patch('/admin/api/abogados/{id}', [AdministracionController::class, 'decision']);

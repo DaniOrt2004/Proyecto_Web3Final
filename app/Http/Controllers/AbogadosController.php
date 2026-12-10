@@ -50,6 +50,16 @@ class AbogadosController extends Controller
                         ON sol.id_solicitud = re.id_solicitud
                     INNER JOIN servicios s
                         ON s.id_servicio = sol.id_servicio
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM acciones_admin ocultar
+                        WHERE ocultar.tipo_accion = 'eliminar'
+                            AND ocultar.descripcion = CONCAT('Moderación reseña #', re.id_resena, ': oculta')
+                            AND ocultar.id_accion > COALESCE((
+                                SELECT MAX(restaurar.id_accion) FROM acciones_admin restaurar
+                                WHERE restaurar.tipo_accion = 'habilitar'
+                                    AND restaurar.descripcion = CONCAT('Moderación reseña #', re.id_resena, ': visible')
+                            ), 0)
+                    )
                     GROUP BY s.id_abogado
                 ) r ON r.id_abogado = a.id_abogado
                 WHERE a.estado_aprobacion = 'aprobado'

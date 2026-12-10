@@ -73,6 +73,11 @@ class ProfesionalesController extends Controller
         $lawyer->servicios = DB::table('servicios')->where('id_abogado', $id)->where('estado', 'activo')->orderBy('titulo')->get(['id_servicio', 'titulo', 'descripcion', 'precio_referencial']);
         $lawyer->resenas = DB::table('resenas as r')->join('solicitudes as sol', 'sol.id_solicitud', '=', 'r.id_solicitud')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
             ->join('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')->join('usuarios as u', 'u.id_usuario', '=', 'c.id_usuario')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')->from('acciones_admin as ocultar')->where('ocultar.tipo_accion', 'eliminar')
+                    ->whereRaw("ocultar.descripcion = CONCAT('Moderación reseña #', r.id_resena, ': oculta')")
+                    ->whereRaw("ocultar.id_accion > COALESCE((SELECT MAX(restaurar.id_accion) FROM acciones_admin restaurar WHERE restaurar.tipo_accion = 'habilitar' AND restaurar.descripcion = CONCAT('Moderación reseña #', r.id_resena, ': visible')), 0)");
+            })
             ->where('s.id_abogado', $id)->orderByDesc('r.fecha_resena')->limit(50)
             ->get(['r.calificacion', 'r.comentario', 'r.fecha_resena', 'u.nombre as cliente_nombre']);
         $lawyer->total_resenas = $lawyer->resenas->count();

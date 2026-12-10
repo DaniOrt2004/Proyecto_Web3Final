@@ -40,6 +40,83 @@ class AdministracionController extends Controller
         return response()->json(['abogados' => $query->orderBy('u.apellido')->paginate(30)]);
     }
 
+    public function usuarios(Request $request)
+    {
+        $this->autorizar($request);
+        $query = DB::table('usuarios')->select('id_usuario', 'nombre', 'apellido', 'correo', 'rol', 'estado', 'fecha_registro')
+            ->whereIn('rol', ['cliente', 'abogado']);
+        if ($request->filled('rol')) $query->where('rol', (string) $request->input('rol'));
+        if ($request->filled('q')) {
+            $term = '%'.(string) $request->input('q').'%';
+            $query->where(fn ($q) => $q->where('nombre', 'like', $term)->orWhere('apellido', 'like', $term)->orWhere('correo', 'like', $term));
+        }
+        return response()->json(['usuarios' => $query->orderBy('apellido')->paginate(50)]);
+    }
+
+    public function servicios(Request $request)
+    {
+        $this->autorizar($request);
+        $query = DB::table('servicios as s')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('usuarios as u', 'u.id_usuario', '=', 'a.id_usuario')
+            ->select('s.id_servicio', 's.id_abogado', 's.titulo', 's.descripcion', 's.precio_referencial', 's.estado', 's.fecha_publicacion', 'a.estado_aprobacion', 'u.nombre', 'u.apellido');
+        if ($request->filled('estado')) $query->where('s.estado', (string) $request->input('estado'));
+        return response()->json(['servicios' => $query->orderByDesc('s.fecha_publicacion')->paginate(50)]);
+    }
+
+    public function cambiarServicio(Request $request, int $id)
+    {
+        $this->autorizar($request);
+        $data = $request->validate(['estado' => ['required', 'in:activo,inactivo']]);
+        return DB::transaction(function () use ($request, $id, $data) {
+            $service = DB::table('servicios as s')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')
+                ->join('usuarios as u', 'u.id_usuario', '=', 'a.id_usuario')->where('s.id_servicio', $id)->lockForUpdate()
+                ->select('s.id_servicio', 's.id_abogado', 'a.estado_aprobacion', 'u.estado as usuario_estado')->first();
+            abort_unless($service, 404);
+            if ($data['estado'] === 'activo') abort_unless($service->estado_aprobacion === 'aprobado' && $service->usuario_estado === 'activo', 422, 'El abogado debe estar aprobado y activo.');
+            DB::table('servicios')->where('id_servicio', $id)->update(['estado' => $data['estado']]);
+            DB::table('acciones_admin')->insert([
+                'id_administrador' => $request->user()->id_usuario, 'id_abogado' => $service->id_abogado,
+                'tipo_accion' => $data['estado'] === 'activo' ? 'habilitar' : 'deshabilitar',
+                'descripcion' => 'Servicio #'.$id.' '.$data['estado'],
+            ]);
+            return response()->json(['message' => 'Estado del servicio actualizado.']);
+        });
+    }
+
+    public function solicitudes(Request $request)
+    {
+        $this->autorizar($request);
+        $query = DB::table('solicitudes as sol')->join('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')->join('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')
+            ->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
+            ->select('sol.id_solicitud', 'sol.estado', 'sol.fecha_solicitud', 's.titulo as servicio', 's.id_servicio', 's.id_abogado', 'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido');
+        if ($request->filled('estado')) $query->where('sol.estado', (string) $request->input('estado'));
+        return response()->json(['solicitudes' => $query->orderByDesc('sol.fecha_solicitud')->paginate(50)]);
+    }
+
+    public function resenas(Request $request)
+    {
+        $this->autorizar($request);
+        $query = DB::table('resenas as r')->join('solicitudes as sol', 'sol.id_solicitud', '=', 'r.id_solicitud')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
+            ->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')->join('usuarios as u', 'u.id_usuario', '=', 'c.id_usuario')
+            ->select('r.id_resena', 'r.id_solicitud', 'r.calificacion', 'r.comentario', 'r.fecha_resena', 's.titulo as servicio', 'a.id_abogado', 'u.nombre as cliente_nombre', 'u.apellido as cliente_apellido')
+            ->selectRaw("CASE WHEN COALESCE((SELECT MAX(h.id_accion) FROM acciones_admin h WHERE h.tipo_accion = 'eliminar' AND h.descripcion = CONCAT('Moderación reseña #', r.id_resena, ': oculta')), 0) > COALESCE((SELECT MAX(v.id_accion) FROM acciones_admin v WHERE v.tipo_accion = 'habilitar' AND v.descripcion = CONCAT('Moderación reseña #', r.id_resena, ': visible')), 0) THEN 'oculta' ELSE 'visible' END AS estado_moderacion");
+        return response()->json(['resenas' => $query->orderByDesc('r.fecha_resena')->paginate(50)]);
+    }
+
+    public function moderarResena(Request $request, int $id)
+    {
+        $this->autorizar($request);
+        $data = $request->validate(['estado_moderacion' => ['required', 'in:visible,oculta']]);
+        $review = DB::table('resenas as r')->join('solicitudes as sol', 'sol.id_solicitud', '=', 'r.id_solicitud')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
+            ->where('r.id_resena', $id)->select('r.id_resena', 's.id_abogado')->first();
+        abort_unless($review, 404);
+        DB::table('acciones_admin')->insert([
+            'id_administrador' => $request->user()->id_usuario, 'id_abogado' => $review->id_abogado,
+            'tipo_accion' => $data['estado_moderacion'] === 'oculta' ? 'eliminar' : 'habilitar',
+            'descripcion' => 'Moderación reseña #'.$id.': '.$data['estado_moderacion'],
+        ]);
+        return response()->json(['message' => $data['estado_moderacion'] === 'oculta' ? 'Reseña ocultada del perfil público.' : 'Reseña restaurada en el perfil público.']);
+    }
+
     public function decision(Request $request, int $id)
     {
         $this->autorizar($request);
