@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
-  <meta name="description" content="Encuentra servicios jurÃ­dicos y consulta perfiles profesionales en LegalConecta.">
-  <title>LegalConecta | Encuentra asesorÃ­a jurÃ­dica</title>
+  <meta name="description" content="Encuentra servicios jurídicos y consulta perfiles profesionales en LegalConecta.">
+  <title>LegalConecta | Encuentra asesoría jurídica</title>
   <link rel="stylesheet" href="/assets/legalconecta.css">
   <style>
     :root{--navy:#142640;--navy2:#203a59;--gold:#c9a66b;--ink:#1b2e46;--muted:#687b8e;--line:#e4eaf0;--paper:#f5f7fa}
@@ -159,14 +159,14 @@
   <header class="site-header">
     <div class="wrap topbar">
       <a class="brand" href="/#inicio" aria-label="LegalConecta, inicio">
-        <span class="brand-symbol" aria-hidden="true">Â§</span>
+        <span class="brand-symbol" aria-hidden="true">§</span>
         <span>Legal<span class="brand-accent">Conecta</span></span>
       </a>
-      <nav class="navlinks" aria-label="NavegaciÃ³n principal">
+      <nav class="navlinks" aria-label="Navegación principal">
         <a href="#inicio">Inicio</a>
         <a href="#abogados">Buscar abogados</a>
-        <a href="#como-funciona">CÃ³mo funciona</a>
-        <a href="/login.php">Iniciar sesiÃ³n</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="/login.php">Iniciar sesión</a>
         <a class="register-link" href="/registro.php">Crear cuenta</a>
       </nav>
     </div>
@@ -174,19 +174,19 @@
 
     <div class="lc-demo-banner" role="note">
       <div class="wrap">
-          <strong>Proyecto acadÃ©mico de demostraciÃ³n</strong>
-          <p>LegalConecta es un prototipo universitario. Los perfiles, servicios y reseÃ±as de ejemplo son ficticios. No constituye una oferta real de asesoramiento jurÃ­dico. No introduzcas informaciÃ³n legal o personal sensible.</p>
+          <strong>Proyecto académico de demostración</strong>
+          <p>LegalConecta es un prototipo universitario. Los perfiles, servicios y reseñas de ejemplo son ficticios. No constituye una oferta real de asesoramiento jurídico. No introduzcas información legal o personal sensible.</p>
       </div>
   </div>
 <section class="hero" id="inicio">
     <div class="wrap hero-inner">
       <div>
-        <span class="eyebrow">Plataforma de servicios jurÃ­dicos</span>
-        <h1>La asesorÃ­a legal que buscas, <span class="accent">en un solo lugar.</span></h1>
-        <p class="hero-copy">Explora perfiles de abogados, consulta sus especialidades y solicita servicios jurÃ­dicos desde una misma plataforma.</p>
+        <span class="eyebrow">Plataforma de servicios jurídicos</span>
+        <h1>La asesoría legal que buscas, <span class="accent">en un solo lugar.</span></h1>
+        <p class="hero-copy">Explora perfiles de abogados, consulta sus especialidades y solicita servicios jurídicos desde una misma plataforma.</p>
         <div class="hero-actions">
-          <a class="cta-primary" href="#abogados">Explorar abogados <span aria-hidden="true">â†’</span></a>
-          <a class="cta-secondary" href="#como-funciona">Conoce cÃ³mo funciona</a>
+          <a class="cta-primary" href="#abogados">Explorar abogados <span aria-hidden="true">→</span></a>
+          <a class="cta-secondary" href="#como-funciona">Conoce cómo funciona</a>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -198,9 +198,9 @@
             <path d="M82 168H138M66 185H154" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
             <path d="M110 35V24" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
           </svg>
-          <span class="art-label">Servicios jurÃ­dicos</span>
+          <span class="art-label">Servicios jurídicos</span>
         </div>
-        <div class="art-corner"><span>LegalConecta</span><span>Consulta Â· Conecta Â· Solicita</span></div>
+        <div class="art-corner"><span>LegalConecta</span><span>Consulta · Conecta · Solicita</span></div>
       </div>
     </div>
   </section>
@@ -211,25 +211,25 @@
         <p class="search-heading">Encuentra un profesional para tu consulta</p>
         <form class="search-grid" id="formBusqueda" role="search">
           <div class="field"><label for="buscarNombre">Nombre del abogado</label><input id="buscarNombre" type="search" placeholder="Ej. Roberto Vargas" autocomplete="off"></div>
-          <div class="field"><label for="buscarEspecialidad">Especialidad jurÃ­dica</label><select id="buscarEspecialidad"><option value="">Todas las especialidades</option><option value="Derecho Penal">Derecho Penal</option><option value="Derecho Civil">Derecho Civil</option><option value="Derecho Familiar">Derecho Familiar</option><option value="Derecho Laboral">Derecho Laboral</option><option value="Derecho Comercial">Derecho Comercial</option><option value="Derecho Administrativo">Derecho Administrativo</option></select></div>
+          <div class="field"><label for="buscarEspecialidad">Especialidad jurídica</label><select id="buscarEspecialidad"><option value="">Todas las especialidades</option><option value="Derecho Penal">Derecho Penal</option><option value="Derecho Civil">Derecho Civil</option><option value="Derecho Familiar">Derecho Familiar</option><option value="Derecho Laboral">Derecho Laboral</option><option value="Derecho Comercial">Derecho Comercial</option><option value="Derecho Administrativo">Derecho Administrativo</option></select></div>
           <div class="field"><label for="buscarCiudad">Ciudad</label><input id="buscarCiudad" type="search" placeholder="Todas las ciudades" autocomplete="off"></div>
           <div class="field">
-<label for="buscarExperiencia">Experiencia mÃ­nima</label>
+<label for="buscarExperiencia">Experiencia mínima</label>
 <select id="buscarExperiencia">
 <option value="0">Cualquier experiencia</option>
-<option value="3">3 aÃ±os o mÃ¡s</option>
-<option value="5">5 aÃ±os o mÃ¡s</option>
-<option value="10">10 aÃ±os o mÃ¡s</option>
+<option value="3">3 años o más</option>
+<option value="5">5 años o más</option>
+<option value="10">10 años o más</option>
 </select>
 </div>
 
 <div class="field">
-<label for="buscarCalificacion">CalificaciÃ³n mÃ­nima</label>
+<label for="buscarCalificacion">Calificación mínima</label>
 <select id="buscarCalificacion">
 <option value="0">Todas las calificaciones</option>
-<option value="3">3 estrellas o mÃ¡s</option>
-<option value="4">4 estrellas o mÃ¡s</option>
-<option value="4.5">4.5 estrellas o mÃ¡s</option>
+<option value="3">3 estrellas o más</option>
+<option value="4">4 estrellas o más</option>
+<option value="4.5">4.5 estrellas o más</option>
 </select>
 </div>
 
@@ -237,9 +237,9 @@
 <label for="ordenAbogados">Ordenar por</label>
 <select id="ordenAbogados">
 <option value="nombre">Nombre</option>
-<option value="calificacion">Mejor calificaciÃ³n</option>
+<option value="calificacion">Mejor calificación</option>
 <option value="experiencia">Mayor experiencia</option>
-<option value="resenas">MÃ¡s reseÃ±as</option>
+<option value="resenas">Más reseñas</option>
 </select>
 </div>
 
@@ -264,17 +264,17 @@
     </section>
     <section class="steps-section" id="como-funciona">
       <div class="wrap">
-        <span class="eyebrow" style="color:#9f783e">Proceso sencillo</span><h2 class="section-title">CÃ³mo funciona LegalConecta</h2>
+        <span class="eyebrow" style="color:#9f783e">Proceso sencillo</span><h2 class="section-title">Cómo funciona LegalConecta</h2>
         <div class="steps">
           <article class="step"><span class="step-num">01</span><h3>Busca un abogado</h3><p>Filtra por nombre, especialidad o ciudad y revisa los perfiles disponibles.</p></article>
-          <article class="step"><span class="step-num">02</span><h3>Consulta sus servicios</h3><p>Revisa la informaciÃ³n profesional, las publicaciones y las reseÃ±as existentes.</p></article>
-          <article class="step"><span class="step-num">03</span><h3>EnvÃ­a tu solicitud</h3><p>Crea una cuenta de cliente y solicita el servicio jurÃ­dico que necesites.</p></article>
+          <article class="step"><span class="step-num">02</span><h3>Consulta sus servicios</h3><p>Revisa la información profesional, las publicaciones y las reseñas existentes.</p></article>
+          <article class="step"><span class="step-num">03</span><h3>Envía tu solicitud</h3><p>Crea una cuenta de cliente y solicita el servicio jurídico que necesites.</p></article>
         </div>
       </div>
     </section>
-    <section class="cta-band"><div class="wrap cta-band-inner"><div><h2>Â¿Eres abogado y quieres ofrecer tus servicios?</h2><p>RegÃ­strate y completa tu perfil profesional para solicitar su aprobaciÃ³n.</p></div><a class="cta-primary" href="/registro.php">Registrarme como abogado <span aria-hidden="true">â†’</span></a></div></section>
+    <section class="cta-band"><div class="wrap cta-band-inner"><div><h2>¿Eres abogado y quieres ofrecer tus servicios?</h2><p>Regístrate y completa tu perfil profesional para solicitar su aprobación.</p></div><a class="cta-primary" href="/registro.php">Registrarme como abogado <span aria-hidden="true">→</span></a></div></section>
   </main>
-  <footer class="site-footer"><div class="wrap footer-row"><div><strong>LegalConecta</strong><p>Proyecto universitario Â· Plataforma de servicios jurÃ­dicos</p></div><a href="/#inicio">Volver al inicio â†‘</a></div></footer>
+  <footer class="site-footer"><div class="wrap footer-row"><div><strong>LegalConecta</strong><p>Proyecto universitario · Plataforma de servicios jurídicos</p></div><a href="/#inicio">Volver al inicio ↑</a></div></footer>
 
   
 <script>

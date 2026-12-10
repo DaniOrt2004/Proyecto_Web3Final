@@ -1,0 +1,12 @@
+{
+    "The given data was invalid.": "Los datos proporcionados no son válidos.",
+    "(and :count more error)": "(y hay :count error más)",
+    "(and :count more errors)": "(y hay :count errores más)",
+    "Not Found": "No se encontró la página.",
+    "This action is unauthorized.": "No tienes permiso para realizar esta acción.",
+    "Unauthenticated.": "Tu sesión expiró. Inicia sesión nuevamente.",
+    "Page Expired": "La sesión expiró. Recarga la página e inténtalo nuevamente.",
+    "Too Many Attempts.": "Has realizado demasiados intentos. Espera un momento e inténtalo nuevamente.",
+    "Server Error": "Ocurrió un error en el servidor.",
+    "Service Unavailable": "El servicio no está disponible. Inténtalo nuevamente más tarde."
+}

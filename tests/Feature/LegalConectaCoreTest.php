@@ -87,6 +87,21 @@ class LegalConectaCoreTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['contrasena']);
     }
 
+    public function test_spanish_validation_and_utf8_http_responses(): void
+    {
+        config(['app.locale' => 'es', 'app.fallback_locale' => 'es']);
+        $page = $this->get('/')->assertOk();
+        $this->assertStringContainsString('charset=utf-8', strtolower((string) $page->headers->get('Content-Type')));
+        $this->assertStringContainsString('Proyecto académico de demostración', $page->getContent());
+
+        $validation = $this->postJson('/registro.php', [])->assertUnprocessable();
+        $this->assertStringContainsString('application/json', (string) $validation->headers->get('Content-Type'));
+        $validation->assertJsonPath('errors.nombre.0', 'El campo nombre es obligatorio.');
+
+        $this->getJson('/api-solicitudes.php')->assertUnauthorized()
+            ->assertJsonPath('message', 'Tu sesión expiró. Inicia sesión nuevamente.');
+    }
+
     public function test_service_request_completion_and_review_enforce_roles_and_ownership(): void
     {
         $lawyer = $this->usuario('abogado', 'lawyer@example.test');
@@ -188,7 +203,8 @@ class LegalConectaCoreTest extends TestCase
         foreach ($expected as [$role, $email, $destination]) {
             $this->usuario($role, $email);
             $this->postJson('/login.php', ['correo' => $email, 'contrasena' => 'Password2026'])
-                ->assertOk()->assertJsonPath('rol', $role)->assertJsonPath('redirect', $destination);
+                ->assertOk()->assertJsonPath('rol', $role)->assertJsonPath('redirect', $destination)
+                ->assertJsonPath('message', 'Sesión iniciada correctamente.');
         }
     }
 

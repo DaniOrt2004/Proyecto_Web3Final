@@ -28,7 +28,7 @@ RUN chmod +x /usr/local/bin/legalconecta-entrypoint \
     && chown -R www-data:www-data storage bootstrap/cache
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr
+ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr APP_LOCALE=es APP_FALLBACK_LOCALE=es
 ENV FILESYSTEM_DISK=private PRIVATE_STORAGE_PATH=/var/data
 ENV MYSQL_ATTR_SSL_CA=/var/www/html/storage/certificates/ca.pem
 ENV APP_URL=https://legalconecta.onrender.com DB_CONNECTION=mysql

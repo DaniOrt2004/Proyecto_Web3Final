@@ -54,7 +54,7 @@ class AutenticacionController extends Controller
         };
 
         return response()->json([
-            'message' => 'Sesion iniciada correctamente.',
+            'message' => 'Sesión iniciada correctamente.',
             'rol' => $usuario->rol,
             'redirect' => $destino,
         ]);
