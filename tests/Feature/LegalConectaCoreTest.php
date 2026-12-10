@@ -43,7 +43,7 @@ class LegalConectaCoreTest extends TestCase
             $table->increments('id_resena'); $table->unsignedInteger('id_solicitud')->unique(); $table->unsignedTinyInteger('calificacion'); $table->text('comentario')->nullable(); $table->timestamp('fecha_resena')->useCurrent();
         });
         Schema::create('acciones_admin', function (Blueprint $table) {
-            $table->increments('id_accion'); $table->unsignedInteger('id_administrador'); $table->unsignedInteger('id_abogado'); $table->string('tipo_accion'); $table->text('descripcion')->nullable(); $table->timestamp('fecha_accion')->useCurrent();
+            $table->increments('id_accion'); $table->unsignedInteger('id_administrador'); $table->unsignedInteger('id_abogado')->nullable(); $table->string('tipo_accion'); $table->text('descripcion')->nullable(); $table->timestamp('fecha_accion')->useCurrent();
         });
         Schema::create('mensajes', function (Blueprint $table) {
             $table->increments('id_mensaje'); $table->integer('id_solicitud'); $table->integer('id_remitente'); $table->text('contenido')->nullable(); $table->string('archivo_path', 500)->nullable(); $table->string('tipo', 20)->default('texto'); $table->timestamp('leido_at')->nullable(); $table->timestamp('fecha_envio')->useCurrent();
@@ -81,6 +81,10 @@ class LegalConectaCoreTest extends TestCase
             'nombre' => 'Admin', 'apellido' => 'No', 'correo' => 'admin@example.test', 'rol' => 'administrador',
             'contrasena' => 'Password2026', 'contrasena_confirmation' => 'Password2026',
         ])->assertUnprocessable();
+        $this->postJson('/registro.php', [
+            'nombre' => 'Bea', 'apellido' => 'Prueba', 'correo' => 'bea@example.test', 'rol' => 'cliente',
+            'contrasena' => 'short', 'contrasena_confirmation' => 'different',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['contrasena']);
     }
 
     public function test_service_request_completion_and_review_enforce_roles_and_ownership(): void
@@ -95,6 +99,7 @@ class LegalConectaCoreTest extends TestCase
         DB::table('clientes')->insert(['id_usuario' => $client->id_usuario, 'telefono' => '70000001']);
         $this->actingAs($client)->postJson('/api-solicitudes.php', ['id_servicio' => $serviceId, 'mensaje' => 'Necesito orientación'])->assertCreated();
         $requestId = (int) DB::table('solicitudes')->value('id_solicitud');
+        $this->actingAs($client)->postJson('/api-solicitudes.php', ['id_servicio' => $serviceId, 'mensaje' => 'Solicitud repetida'])->assertUnprocessable();
 
         $this->actingAs($client)->postJson('/api-resenas.php', ['id_solicitud' => $requestId, 'calificacion' => 5])->assertForbidden();
         $this->actingAs($lawyer)->patchJson('/api-solicitudes.php/'.$requestId, ['estado' => 'aceptada'])->assertOk();
@@ -156,6 +161,35 @@ class LegalConectaCoreTest extends TestCase
         DB::table('usuarios')->where('id_usuario', $disabled->id_usuario)->update(['estado' => 'inactivo']);
         $disabled->estado = 'inactivo';
         $this->actingAs($disabled)->getJson('/api-solicitudes.php')->assertForbidden();
+    }
+
+    public function test_admin_decisions_use_existing_audit_enum_and_record_client_actions(): void
+    {
+        $admin = $this->usuario('administrador', 'admin-core@example.test');
+        $lawyer = $this->usuario('abogado', 'approval@example.test');
+        DB::table('abogados')->insert(['id_usuario' => $lawyer->id_usuario, 'numero_matricula' => 'MAT-5', 'ciudad' => 'Potosí', 'estado_aprobacion' => 'pendiente']);
+        $lawyerId = (int) DB::table('abogados')->where('id_usuario', $lawyer->id_usuario)->value('id_abogado');
+        $this->actingAs($admin)->patchJson('/admin/api/abogados/'.$lawyerId, ['estado_aprobacion' => 'aprobado'])->assertOk();
+        $this->assertDatabaseHas('acciones_admin', ['id_administrador' => $admin->id_usuario, 'id_abogado' => $lawyerId, 'tipo_accion' => 'aprobar']);
+        $this->assertDatabaseHas('notificaciones', ['id_usuario' => $lawyer->id_usuario, 'tipo' => 'estado_abogado']);
+
+        $client = $this->usuario('cliente', 'deactivation@example.test');
+        $this->actingAs($admin)->patchJson('/admin/api/usuarios/'.$client->id_usuario, ['estado' => 'inactivo'])->assertOk();
+        $this->assertDatabaseHas('acciones_admin', ['id_administrador' => $admin->id_usuario, 'id_abogado' => null, 'tipo_accion' => 'deshabilitar']);
+    }
+
+    public function test_all_three_roles_can_log_in_and_receive_role_specific_destinations(): void
+    {
+        $expected = [
+            ['cliente', 'cliente-login@example.test', '/panel-cliente.php'],
+            ['abogado', 'abogado-login@example.test', '/panel-abogado.php'],
+            ['administrador', 'admin-login@example.test', '/admin/dashboard.php'],
+        ];
+        foreach ($expected as [$role, $email, $destination]) {
+            $this->usuario($role, $email);
+            $this->postJson('/login.php', ['correo' => $email, 'contrasena' => 'Password2026'])
+                ->assertOk()->assertJsonPath('rol', $role)->assertJsonPath('redirect', $destination);
+        }
     }
 
     private function usuario(string $rol, string $correo): Usuario

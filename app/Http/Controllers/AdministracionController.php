@@ -54,8 +54,8 @@ class AdministracionController extends Controller
             DB::table('acciones_admin')->insert([
                 'id_administrador' => $request->user()->id_usuario,
                 'id_abogado' => $id,
-                'tipo_accion' => $data['estado_aprobacion'],
-                'descripcion' => $data['descripcion'] ?? null,
+                'tipo_accion' => $data['estado_aprobacion'] === 'aprobado' ? 'aprobar' : 'rechazar',
+                'descripcion' => $data['descripcion'] ?? ('Estado profesional: '.$data['estado_aprobacion']),
             ]);
             $abogadoUser = DB::table('abogados')->where('id_abogado', $id)->value('id_usuario');
             Avisos::enviar((int) $abogadoUser, 'estado_abogado', 'El administrador actualizó tu estado profesional a: '.$data['estado_aprobacion'].'.');
@@ -73,10 +73,10 @@ class AdministracionController extends Controller
         DB::transaction(function () use ($request, $id, $target, $data) {
             DB::table('usuarios')->where('id_usuario', $id)->update(['estado' => $data['estado']]);
             $lawyerId = DB::table('abogados')->where('id_usuario', $id)->value('id_abogado');
-            if ($lawyerId) DB::table('acciones_admin')->insert([
+            DB::table('acciones_admin')->insert([
                 'id_administrador' => $request->user()->id_usuario, 'id_abogado' => $lawyerId,
                 'tipo_accion' => $data['estado'] === 'activo' ? 'habilitar' : 'deshabilitar',
-                'descripcion' => 'Cuenta profesional '.$data['estado'],
+                'descripcion' => ($target->rol === 'abogado' ? 'Cuenta profesional' : 'Cuenta cliente').' '.$id.' '.$data['estado'],
             ]);
         });
         return response()->json(['message' => 'Estado de cuenta actualizado.']);
@@ -102,7 +102,7 @@ class AdministracionController extends Controller
             DB::table('documentos_abogado')->where('id_documento', $id)->update(['estado_revision' => $data['estado_revision']]);
             DB::table('acciones_admin')->insert([
                 'id_administrador' => $request->user()->id_usuario, 'id_abogado' => $document->id_abogado,
-                'tipo_accion' => 'documento_'.$data['estado_revision'], 'descripcion' => 'Documento '.$document->tipo_documento,
+                'tipo_accion' => $data['estado_revision'] === 'aprobado' ? 'aprobar' : 'rechazar', 'descripcion' => 'Documento '.$document->tipo_documento.' '.$data['estado_revision'],
             ]);
             $lawyerUser = DB::table('abogados')->where('id_abogado', $document->id_abogado)->value('id_usuario');
             Avisos::enviar((int) $lawyerUser, 'documento_revisado', 'El estado de un documento profesional fue actualizado.', ['id_documento' => $id]);

@@ -36,22 +36,20 @@ class SolicitudesController extends Controller
         $data = $request->validate(['id_servicio' => ['required', 'integer', 'min:1'], 'mensaje' => ['nullable', 'string', 'max:10000']]);
         $cliente = DB::table('clientes')->where('id_usuario', $request->user()->id_usuario)->first();
         abort_unless($cliente, 403);
-        $servicio = DB::table('servicios as s')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('usuarios as u', 'u.id_usuario', '=', 'a.id_usuario')
-            ->where('s.id_servicio', $data['id_servicio'])->where('s.estado', 'activo')->where('a.estado_aprobacion', 'aprobado')->where('u.estado', 'activo')
-            ->select('s.id_servicio', 'a.id_usuario')->first();
-        abort_unless($servicio, 404, 'El servicio no está disponible.');
-        $duplicada = DB::table('solicitudes')->join('servicios', 'servicios.id_servicio', '=', 'solicitudes.id_servicio')
-            ->where('solicitudes.id_cliente', $cliente->id_cliente)->where('servicios.id_abogado', $this->lawyerId($servicio->id_usuario))
-            ->whereIn('solicitudes.estado', ['pendiente', 'aceptada'])->exists();
-        if ($duplicada) return response()->json(['message' => 'Ya tienes una solicitud activa con este abogado.'], 422);
-        $id = DB::table('solicitudes')->insertGetId(['id_cliente' => $cliente->id_cliente, 'id_servicio' => $servicio->id_servicio, 'mensaje' => $data['mensaje'] ?? null, 'estado' => 'pendiente']);
-        Avisos::enviar((int) $servicio->id_usuario, 'solicitud_nueva', 'Recibiste una nueva solicitud de servicio.', ['id_solicitud' => $id]);
-        return response()->json(['message' => 'Solicitud enviada.', 'id_solicitud' => $id], 201);
-    }
-
-    private function lawyerId(int $userId): int
-    {
-        return (int) DB::table('abogados')->where('id_usuario', $userId)->value('id_abogado');
+        return DB::transaction(function () use ($data, $cliente) {
+            DB::table('clientes')->where('id_cliente', $cliente->id_cliente)->lockForUpdate()->first();
+            $servicio = DB::table('servicios as s')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('usuarios as u', 'u.id_usuario', '=', 'a.id_usuario')
+                ->where('s.id_servicio', $data['id_servicio'])->where('s.estado', 'activo')->where('a.estado_aprobacion', 'aprobado')->where('u.estado', 'activo')
+                ->select('s.id_servicio', 'a.id_usuario', 'a.id_abogado')->lockForUpdate()->first();
+            abort_unless($servicio, 404, 'El servicio no está disponible.');
+            $duplicada = DB::table('solicitudes')->join('servicios', 'servicios.id_servicio', '=', 'solicitudes.id_servicio')
+                ->where('solicitudes.id_cliente', $cliente->id_cliente)->where('servicios.id_abogado', $servicio->id_abogado)
+                ->whereIn('solicitudes.estado', ['pendiente', 'aceptada'])->exists();
+            if ($duplicada) return response()->json(['message' => 'Ya tienes una solicitud activa con este abogado.'], 422);
+            $id = DB::table('solicitudes')->insertGetId(['id_cliente' => $cliente->id_cliente, 'id_servicio' => $servicio->id_servicio, 'mensaje' => $data['mensaje'] ?? null, 'estado' => 'pendiente']);
+            Avisos::enviar((int) $servicio->id_usuario, 'solicitud_nueva', 'Recibiste una nueva solicitud de servicio.', ['id_solicitud' => $id]);
+            return response()->json(['message' => 'Solicitud enviada.', 'id_solicitud' => $id], 201);
+        });
     }
 
     public function estado(Request $request, int $id)
