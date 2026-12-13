@@ -73,7 +73,7 @@ class RegistroController extends Controller
             'message' => $datos['rol'] === 'abogado'
                 ? 'Cuenta creada. Tu perfil quedará disponible cuando el administrador lo apruebe.'
                 : 'Cuenta creada correctamente. Ya puedes iniciar sesión.',
-            'redirect' => '/login.php?registro=ok',
+            'redirect' => route('login', ['registro' => 'ok'], false),
         ], 201);
     }
 }

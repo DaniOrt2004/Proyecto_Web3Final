@@ -107,35 +107,7 @@
 }
 
 
-/* Identificacion de datos de demostracion */
-
-.lc-demo-banner {
-    background: #f8f3e9;
-    color: #665332;
-    border-bottom: 1px solid #e7d8ba;
-    padding: 15px 20px;
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-.lc-demo-banner strong {
-    display: block;
-    color: #142640;
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.lc-demo-banner p {
-    margin: 5px 0 0;
-}
-
-.lc-demo-profile {
-    border: 1px solid #e7d8ba;
-    border-left: 4px solid #c9a66b;
-    border-radius: 10px;
-    margin-bottom: 24px;
-}
-
+/* Identificación individual de perfiles ficticios mientras se prueba localmente */
 .lc-demo-tag {
     display: inline-block;
     background: #f8f0df;

@@ -5,22 +5,26 @@ namespace App\Http\Controllers;
 use App\Support\Avisos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SolicitudesController extends Controller
 {
     public function index(Request $request)
     {
+        $filters = $request->validate(['estado' => ['nullable', 'in:pendiente,aceptada,rechazada,finalizada']]);
         $query = DB::table('solicitudes as sol')
             ->join('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')
             ->join('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')
             ->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
             ->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')
             ->join('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
+            ->leftJoin('resenas as r', 'r.id_solicitud', '=', 'sol.id_solicitud')
             ->select('sol.*', 's.titulo as servicio', 's.id_abogado', 'c.id_usuario as id_usuario_cliente', 'a.id_usuario as id_usuario_abogado',
-                'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido');
+                'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido', 'r.id_resena');
         if ($request->user()->rol === 'cliente') $query->where('c.id_usuario', $request->user()->id_usuario);
         elseif ($request->user()->rol === 'abogado') $query->where('a.id_usuario', $request->user()->id_usuario);
         else abort(403);
+        if (!empty($filters['estado'])) $query->where('sol.estado', $filters['estado']);
         $solicitudes = $query->orderByDesc('sol.fecha_solicitud')->get()->map(function ($solicitud) {
             $solicitud->cliente = trim($solicitud->cliente_nombre.' '.$solicitud->cliente_apellido);
             $solicitud->abogado = trim($solicitud->abogado_nombre.' '.$solicitud->abogado_apellido);
@@ -66,12 +70,26 @@ class SolicitudesController extends Controller
             $valid = ($sol->estado === 'pendiente' && in_array($data['estado'], ['aceptada', 'rechazada'], true))
                 || ($sol->estado === 'aceptada' && $data['estado'] === 'finalizada');
             abort_unless($valid, 422, 'Transición de estado no permitida.');
+            abort_if($sol->estado === 'finalizada', 422, 'El caso finalizado conserva su historial en modo de solo lectura.');
+            if ($data['estado'] === 'finalizada' && Schema::hasTable('llamadas')) {
+                abort_if(DB::table('llamadas')->where('id_solicitud', $id)->whereIn('estado', ['ringing', 'accepted'])->exists(), 422, 'Finaliza la llamada de voz antes de cerrar el caso.');
+            }
             if ($data['estado'] === 'finalizada' && ($sol->monto_acordado ?? null) !== null && DB::getSchemaBuilder()->hasTable('pagos')) {
                 $confirmed = (float) DB::table('pagos')->where('id_solicitud', $id)->where('estado', 'confirmado')->sum('monto');
                 abort_if(round($confirmed * 100) < round((float) $sol->monto_acordado * 100), 422, 'Confirma todos los pagos antes de finalizar el servicio.');
             }
             DB::table('solicitudes')->where('id_solicitud', $id)->update(['estado' => $data['estado']]);
-            Avisos::enviar((int) $sol->cliente_user, $data['estado'] === 'finalizada' ? 'servicio_finalizado' : 'solicitud_actualizada', 'El abogado actualizó tu solicitud a: '.$data['estado'].'.', ['id_solicitud' => $id]);
+            $noticeType = match ($data['estado']) {
+                'aceptada' => 'solicitud_aceptada',
+                'rechazada' => 'solicitud_rechazada',
+                default => 'caso_finalizado',
+            };
+            $noticeText = match ($data['estado']) {
+                'aceptada' => 'El abogado aceptó tu solicitud.',
+                'rechazada' => 'El abogado rechazó tu solicitud.',
+                default => 'El abogado finalizó el servicio.',
+            };
+            Avisos::enviar((int) $sol->cliente_user, $noticeType, $noticeText, ['id_solicitud' => $id]);
             return response()->json(['message' => 'Estado de la solicitud actualizado.']);
         });
     }

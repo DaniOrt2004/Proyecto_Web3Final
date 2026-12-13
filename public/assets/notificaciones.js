@@ -5,10 +5,18 @@
     window.lcNotificacionesInicializadas = true;
 
     const urlsPermitidas = new Set([
-        "/panel-abogado.php",
-        "/solicitudes-abogado.php",
-        "/mis-solicitudes.php"
+        "/panel/abogado",
+        "/panel/cliente"
     ]);
+
+    function urlPermitida(valor) {
+        try {
+            const url = new URL(valor, window.location.origin);
+            return url.origin === window.location.origin && urlsPermitidas.has(url.pathname);
+        } catch (_) {
+            return false;
+        }
+    }
 
     function mostrarMensaje(lista, mensaje) {
         const texto = document.createElement("div");
@@ -32,7 +40,7 @@
 
         try {
             const respuesta = await fetch(
-                "/api-notificaciones.php",
+                "/api/notificaciones",
                 {
                     credentials: "same-origin",
                     cache: "no-store",
@@ -64,7 +72,7 @@
 
             avisos.forEach(aviso => {
 
-                const urlValida = urlsPermitidas.has(aviso.url);
+                const urlValida = urlPermitida(aviso.url);
 
                 const elemento = document.createElement(
                     urlValida ? "a" : "div"
@@ -73,7 +81,7 @@
                 elemento.className = "lc-notification-item";
 
                 if (urlValida) {
-                    elemento.href = aviso.url;
+                    elemento.href = new URL(aviso.url, window.location.origin).href;
                 }
 
                 elemento.textContent =

@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "phone:https": "node scripts/local-https-proxy.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

@@ -76,7 +76,7 @@ class PagosController extends Controller
         $payments = DB::table('pagos')->where('id_solicitud', $id)->orderByDesc('id_pago')->get()->map(fn ($p) => [
             'id_pago' => $p->id_pago, 'monto' => $p->monto, 'referencia' => $p->referencia,
             'estado' => $p->estado, 'fecha_pago' => $p->fecha_pago,
-            'comprobante_url' => '/api-casos/'.$id.'/pagos/'.$p->id_pago.'/comprobante',
+            'comprobante_url' => route('api.casos.pagos.comprobante', ['id' => $id, 'pago' => $p->id_pago], false),
         ]);
         return response()->json(['monto_acordado' => $amount, 'pagado' => $totals['pagado'], 'saldo' => $balance === null ? null : number_format($balance / 100, 2, '.', ''), 'pagos' => $payments]);
     }
@@ -103,16 +103,18 @@ class PagosController extends Controller
                 abort_if($this->centavos($data['monto']) > $remaining, 422, 'El pago supera el saldo disponible considerando comprobantes pendientes.');
                 $anotherPending = DB::table('pagos')->where('id_solicitud', $id)->where('estado', 'pendiente')->exists();
                 abort_if($anotherPending, 422, 'Ya hay un comprobante pendiente de revisión para este caso.');
-                return DB::table('pagos')->insertGetId([
+                $paymentId = DB::table('pagos')->insertGetId([
                     'id_solicitud' => $id, 'id_cliente' => $case->id_cliente, 'monto' => $data['monto'],
                     'comprobante_path' => $path, 'referencia' => $data['referencia'] ?? null, 'estado' => 'pendiente',
                 ]);
+                Avisos::enviar((int) $case->abogado_user, 'comprobante_recibido', 'Un cliente envió un comprobante de pago.', ['id_solicitud' => $id, 'id_pago' => $paymentId]);
+
+                return $paymentId;
             });
         } catch (\Throwable $e) {
             Storage::disk('private')->delete($path);
             throw $e;
         }
-        Avisos::enviar((int) $case->abogado_user, 'comprobante_recibido', 'Un cliente envió un comprobante de pago.', ['id_solicitud' => $id, 'id_pago' => $paymentId]);
         return response()->json(['message' => 'Comprobante enviado para revisión manual.', 'id_pago' => $paymentId], 201);
     }
 
@@ -131,7 +133,9 @@ class PagosController extends Controller
                 abort_if($confirmed + $this->centavos($payment->monto) > $this->centavos($lockedCase->monto_acordado), 422, 'Confirmar este pago excedería el monto acordado.');
             }
             DB::table('pagos')->where('id_pago', $pagoId)->update(['estado' => $data['estado'], 'id_revisor' => $request->user()->id_usuario, 'fecha_revision' => now()]);
-            Avisos::enviar((int) $case->cliente_user, 'pago_revisado', 'El abogado actualizó el estado del comprobante.', ['id_solicitud' => $id, 'id_pago' => $pagoId]);
+            $noticeType = $data['estado'] === 'confirmado' ? 'pago_confirmado' : 'pago_rechazado';
+            $noticeText = $data['estado'] === 'confirmado' ? 'El abogado confirmó tu pago.' : 'El abogado rechazó tu comprobante de pago.';
+            Avisos::enviar((int) $case->cliente_user, $noticeType, $noticeText, ['id_solicitud' => $id, 'id_pago' => $pagoId]);
             return response()->json(['message' => $data['estado'] === 'confirmado' ? 'Pago confirmado manualmente.' : 'Comprobante rechazado.']);
         });
     }

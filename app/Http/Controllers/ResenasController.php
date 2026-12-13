@@ -29,8 +29,8 @@ class ResenasController extends Controller
             if ($e->getCode() === '23000' || ($e->errorInfo[1] ?? null) === 1062) return response()->json(['message' => 'Esta solicitud ya tiene una reseña.'], 422);
             throw $e;
         }
-        $abogadoUser = DB::table('solicitudes as sol')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->where('sol.id_solicitud', $sol->id_solicitud)->value('a.id_usuario');
-        Avisos::enviar((int) $abogadoUser, 'resena_nueva', 'Recibiste una nueva reseña.', ['id_solicitud' => $sol->id_solicitud]);
+        $abogado = DB::table('solicitudes as sol')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->where('sol.id_solicitud', $sol->id_solicitud)->first(['a.id_usuario', 'a.id_abogado']);
+        Avisos::enviar((int) $abogado->id_usuario, 'resena_nueva', 'Recibiste una nueva reseña.', ['id_solicitud' => $sol->id_solicitud, 'id_abogado' => $abogado->id_abogado]);
         return response()->json(['message' => 'Reseña registrada.'], 201);
     }
 }

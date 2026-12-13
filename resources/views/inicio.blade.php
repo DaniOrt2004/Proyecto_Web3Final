@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   <meta name="description" content="Encuentra servicios jurídicos y consulta perfiles profesionales en LegalConecta.">
   <title>LegalConecta | Encuentra asesoría jurídica</title>
@@ -166,18 +167,12 @@
         <a href="#inicio">Inicio</a>
         <a href="#abogados">Buscar abogados</a>
         <a href="#como-funciona">Cómo funciona</a>
-        <a href="/login.php">Iniciar sesión</a>
-        <a class="register-link" href="/registro.php">Crear cuenta</a>
+        <a href="{{ route('login') }}">Iniciar sesión</a>
+        <a class="register-link" href="{{ route('registro.formulario') }}">Crear cuenta</a>
       </nav>
     </div>
   </header>
 
-    <div class="lc-demo-banner" role="note">
-      <div class="wrap">
-          <strong>Proyecto académico de demostración</strong>
-          <p>LegalConecta es un prototipo universitario. Los perfiles, servicios y reseñas de ejemplo son ficticios. No constituye una oferta real de asesoramiento jurídico. No introduzcas información legal o personal sensible.</p>
-      </div>
-  </div>
 <section class="hero" id="inicio">
     <div class="wrap hero-inner">
       <div>
@@ -211,8 +206,8 @@
         <p class="search-heading">Encuentra un profesional para tu consulta</p>
         <form class="search-grid" id="formBusqueda" role="search">
           <div class="field"><label for="buscarNombre">Nombre del abogado</label><input id="buscarNombre" type="search" placeholder="Ej. Roberto Vargas" autocomplete="off"></div>
-          <div class="field"><label for="buscarEspecialidad">Especialidad jurídica</label><select id="buscarEspecialidad"><option value="">Todas las especialidades</option><option value="Derecho Penal">Derecho Penal</option><option value="Derecho Civil">Derecho Civil</option><option value="Derecho Familiar">Derecho Familiar</option><option value="Derecho Laboral">Derecho Laboral</option><option value="Derecho Comercial">Derecho Comercial</option><option value="Derecho Administrativo">Derecho Administrativo</option></select></div>
-          <div class="field"><label for="buscarCiudad">Ciudad</label><input id="buscarCiudad" type="search" placeholder="Todas las ciudades" autocomplete="off"></div>
+          <div class="field"><label for="buscarEspecialidad">Especialidad jurídica</label><select id="buscarEspecialidad"><option value="">Todas las especialidades</option></select></div>
+          <div class="field"><label for="buscarCiudad">Ciudad</label><input id="buscarCiudad" type="search" list="ciudadesDisponibles" placeholder="Todas las ciudades" autocomplete="off"><datalist id="ciudadesDisponibles"></datalist></div>
           <div class="field">
 <label for="buscarExperiencia">Experiencia mínima</label>
 <select id="buscarExperiencia">
@@ -272,14 +267,17 @@
         </div>
       </div>
     </section>
-    <section class="cta-band"><div class="wrap cta-band-inner"><div><h2>¿Eres abogado y quieres ofrecer tus servicios?</h2><p>Regístrate y completa tu perfil profesional para solicitar su aprobación.</p></div><a class="cta-primary" href="/registro.php">Registrarme como abogado <span aria-hidden="true">→</span></a></div></section>
+    <section class="cta-band"><div class="wrap cta-band-inner"><div><h2>¿Eres abogado y quieres ofrecer tus servicios?</h2><p>Regístrate y completa tu perfil profesional para solicitar su aprobación.</p></div><a class="cta-primary" href="{{ route('registro.formulario') }}">Registrarme como abogado <span aria-hidden="true">→</span></a></div></section>
   </main>
-  <footer class="site-footer"><div class="wrap footer-row"><div><strong>LegalConecta</strong><p>Proyecto universitario · Plataforma de servicios jurídicos</p></div><a href="/#inicio">Volver al inicio ↑</a></div></footer>
+  <footer class="site-footer"><div class="wrap footer-row"><div><strong>LegalConecta</strong><p>Plataforma para encontrar y gestionar servicios jurídicos.</p></div><a href="/#inicio">Volver al inicio ↑</a></div></footer>
 
   
 <script>
-fetch('/api-sesion.php',{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{const doc=new DOMParser().parseFromString(html,'text/html');const menu=doc.querySelector('.lc-top');const header=document.querySelector('header');if(menu&&header)header.replaceWith(menu);}).catch(()=>{});
+fetch(@json(route('api.sesion')),{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{const doc=new DOMParser().parseFromString(html,'text/html');const menu=doc.querySelector('.lc-top');const header=document.querySelector('header');if(menu&&header)header.replaceWith(menu);}).catch(()=>{});
 </script>
 <script src="/assets/notificaciones.js" defer></script>
+@auth
+<div id="llamada-global-app" data-role="{{ auth()->user()->rol }}"></div>
+@endauth
 </body>
 </html>

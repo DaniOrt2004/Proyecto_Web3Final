@@ -5,13 +5,15 @@ const correo = ref('');
 const contrasena = ref('');
 const error = ref('');
 const cargando = ref(false);
+const sessionExpired = ref(false);
+function recargarAcceso() { window.location.reload(); }
 
 async function ingresar() {
     error.value = '';
     cargando.value = true;
 
     try {
-        const respuesta = await fetch('/login.php', {
+        const respuesta = await fetch('/acceso', {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -30,9 +32,12 @@ async function ingresar() {
         const datos = await respuesta.json();
 
         if (!respuesta.ok) {
-            error.value = respuesta.status === 429
-                ? 'Demasiados intentos. Espera un minuto.'
-                : datos.message || 'No se pudo iniciar sesión.';
+            sessionExpired.value = respuesta.status === 419;
+            error.value = sessionExpired.value
+                ? 'La sesión de acceso venció. Recarga la página para obtener una sesión nueva e inténtalo otra vez.'
+                : respuesta.status === 429
+                    ? 'Se alcanzó el límite temporal de solicitudes. Espera un momento e inténtalo nuevamente.'
+                    : datos.message || 'No se pudo iniciar sesión.';
             return;
         }
 
@@ -90,6 +95,9 @@ async function ingresar() {
                 <p v-if="error" class="error" role="alert">
                     {{ error }}
                 </p>
+                <button v-if="sessionExpired" type="button" class="secondary" @click="recargarAcceso">
+                    Recargar acceso
+                </button>
 
                 <button type="submit" :disabled="cargando">
                     {{ cargando ? 'Ingresando...' : 'Ingresar' }}
@@ -99,7 +107,7 @@ async function ingresar() {
 
             <p class="registro">
                 ¿No tienes una cuenta?
-                <a href="/registro.php">Regístrate aquí</a>
+                <a href="/registro">Regístrate aquí</a>
             </p>
         </section>
     </main>

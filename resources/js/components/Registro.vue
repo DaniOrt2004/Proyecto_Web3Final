@@ -10,7 +10,7 @@ const esAbogado = computed(() => form.rol === 'abogado');
 async function registrar() {
     busy.value = true; message.value = ''; errors.value = {};
     try {
-        const response = await fetch('/registro.php', {
+        const response = await fetch('/registro', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '' },
             body: JSON.stringify(form),
@@ -39,8 +39,8 @@ async function registrar() {
       <label>Confirmar contraseña<input v-model="form.contrasena_confirmation" type="password" minlength="8" autocomplete="new-password" required></label>
       <button :disabled="busy">{{ busy ? 'Creando cuenta…' : 'Crear cuenta' }}</button>
     </form>
-    <p class="footer-link">¿Ya tienes una cuenta? <a href="/login.php">Iniciar sesión</a></p>
-  </section><footer>Proyecto universitario · Los perfiles de demostración son ficticios.</footer></main>
+    <p class="footer-link">¿Ya tienes una cuenta? <a href="/acceso">Iniciar sesión</a></p>
+    </section></main>
 </template>
 
 <style scoped>

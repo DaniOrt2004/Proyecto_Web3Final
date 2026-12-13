@@ -52,11 +52,22 @@ onMounted(async () => {
     form?.addEventListener('submit', enviar);
     botonLimpiar?.addEventListener('click', limpiar);
     try {
-        const response = await fetch('/api-abogados.php', { headers: { Accept: 'application/json' } });
+        const response = await fetch('/api/abogados', { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (!Array.isArray(data.abogados)) throw new Error();
         abogados.value = data.abogados;
+        const especialidad = document.getElementById('buscarEspecialidad');
+        if (especialidad && Array.isArray(data.filtros?.especialidades)) {
+            especialidad.replaceChildren(new Option('Todas las especialidades', ''));
+            data.filtros.especialidades.forEach(item => especialidad.add(new Option(item.nombre, item.nombre)));
+        }
+        const ciudades = document.getElementById('ciudadesDisponibles');
+        if (ciudades && Array.isArray(data.filtros?.ciudades)) {
+            ciudades.replaceChildren(...data.filtros.ciudades.map(ciudad => {
+                const option = document.createElement('option'); option.value = ciudad; return option;
+            }));
+        }
         filtrar();
     } catch {
         error.value = 'No fue posible cargar los abogados. Actualiza la página e inténtalo nuevamente.';
@@ -73,13 +84,18 @@ onMounted(async () => {
     <div v-else-if="resultados.length === 0" class="empty-state">No se encontraron abogados con esos filtros. Prueba otra búsqueda.</div>
     <article v-for="abogado in resultados" :key="abogado.id_abogado" class="tarjeta">
       <div class="lawyer-head"><div class="avatar" aria-hidden="true">{{ abogado.nombre?.split(' ').map(p => p[0]).slice(0, 2).join('') }}</div>
-        <div><h3>{{ abogado.nombre || 'Profesional' }}</h3><p class="lawyer-role">Perfil profesional</p><span v-if="abogado.es_demo" class="lc-demo-tag">Perfil de demostración</span></div>
+        <div><h3>{{ abogado.nombre || 'Profesional' }}</h3><p class="lawyer-role">Perfil profesional</p><span v-if="abogado.es_demo" class="lc-demo-tag">Datos ficticios</span></div>
       </div>
       <div class="specialty-line">{{ abogado.especialidades || 'Especialidades aún no registradas' }}</div>
+      <p v-if="abogado.descripcion" class="lawyer-description">{{ abogado.descripcion }}</p>
       <div class="lawyer-meta">Ubicación: {{ abogado.ciudad || 'No indicada' }}</div>
       <div class="lawyer-meta">Experiencia: {{ Number(abogado.experiencia || 0) }} años</div>
       <div class="rating">{{ abogado.calificacion !== null ? `★ ${abogado.calificacion} / 5 · ${abogado.total_resenas} reseña(s)` : 'Sin calificaciones todavía' }}</div>
-      <a class="profile-btn" :href="`/perfil-abogado.php?id=${encodeURIComponent(abogado.id_abogado)}`">Ver perfil profesional →</a>
+      <a class="profile-btn" :href="`/abogados/${encodeURIComponent(abogado.id_abogado)}`">Ver perfil profesional →</a>
     </article>
   </div>
 </template>
+
+<style scoped>
+.lawyer-description{color:#536a80;font-size:14px;line-height:1.55;margin:9px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+</style>

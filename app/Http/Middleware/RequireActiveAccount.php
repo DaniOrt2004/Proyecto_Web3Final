@@ -17,7 +17,7 @@ class RequireActiveAccount
             $request->session()->regenerateToken();
             return $request->expectsJson()
                 ? response()->json(['message' => 'La cuenta está desactivada.'], 403)
-                : redirect('/login.php');
+                : redirect()->route('login');
         }
         return $next($request);
     }

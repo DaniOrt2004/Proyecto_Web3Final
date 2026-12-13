@@ -63,5 +63,5 @@ button {
 </style>
 </head>
 
-<body><div id="panel-app" data-role="{{ $usuario->rol }}" data-nombre="{{ $usuario->nombre }} {{ $usuario->apellido }}"></div></body>
+<body><div id="panel-app" data-role="{{ $usuario->rol }}" data-user-id="{{ $usuario->id_usuario }}" data-nombre="{{ $usuario->nombre }} {{ $usuario->apellido }}"></div></body>
 </html>

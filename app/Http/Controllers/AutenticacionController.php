@@ -48,9 +48,9 @@ class AutenticacionController extends Controller
         $request->session()->regenerate();
 
         $destino = match ($usuario->rol) {
-            'administrador' => '/admin/dashboard.php',
-            'abogado' => '/panel-abogado.php',
-            'cliente' => '/panel-cliente.php',
+            'administrador' => route('panel.administracion', [], false),
+            'abogado' => route('panel.abogado', [], false),
+            'cliente' => route('panel.cliente', [], false),
         };
 
         return response()->json([
@@ -95,6 +95,6 @@ class AutenticacionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('inicio');
     }
 }
