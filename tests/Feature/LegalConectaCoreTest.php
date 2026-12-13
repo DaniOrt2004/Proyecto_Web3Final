@@ -618,6 +618,11 @@ class LegalConectaCoreTest extends TestCase
             $this->postJson('/acceso', ['correo' => $email, 'contrasena' => 'Password2026'])
                 ->assertOk()->assertJsonPath('rol', $role)->assertJsonPath('redirect', $destination)
                 ->assertJsonPath('message', 'Sesión iniciada correctamente.');
+
+            $this->getJson('/api/sesion')->assertOk()
+                ->assertJsonPath('autenticado', true)
+                ->assertJsonPath('usuario.rol', $role);
+            $this->get($destination)->assertOk();
         }
     }
 
