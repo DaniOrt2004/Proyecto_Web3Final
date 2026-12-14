@@ -167,7 +167,7 @@ class CitasController extends Controller
             'id_solicitud' => ['nullable', 'integer', 'min:1'],
             'id_servicio' => ['nullable', 'integer', 'min:1'],
         ]);
-        abort_if((bool) ($data['id_solicitud'] ?? null) === (bool) ($data['id_servicio'] ?? null), 422, 'Selecciona un caso activo o un servicio para habilitar el chat.');
+        abort_if(! empty($data['id_solicitud']) && ! empty($data['id_servicio']), 422, 'La solicitud no puede vincular un caso y un servicio al mismo tiempo.');
 
         return DB::transaction(function () use ($request, $appointment, $id, $data) {
             $locked = DB::table('citas')->where('id_cita', $id)->lockForUpdate()->first();
@@ -196,17 +196,28 @@ class CitasController extends Controller
                     DB::table('solicitudes')->where('id_solicitud', $caseId)->update(['estado' => 'aceptada']);
                 }
             } else {
-                $service = DB::table('servicios')->where('id_servicio', $data['id_servicio'])->where('id_abogado', $appointment->id_abogado)->where('estado', 'activo')->lockForUpdate()->first();
-                abort_unless($service, 404, 'El servicio seleccionado no está activo para esta cita.');
                 $existingCase = DB::table('solicitudes as sol')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
-                    ->where('sol.id_cliente', $appointment->id_cliente)->where('s.id_abogado', $appointment->id_abogado)->whereIn('sol.estado', ['pendiente', 'aceptada'])->exists();
-                abort_if($existingCase, 422, 'Ya existe un caso activo con este abogado. Vincula ese caso en lugar de crear otro.');
-                $caseId = DB::table('solicitudes')->insertGetId([
-                    'id_cliente' => $appointment->id_cliente,
-                    'id_servicio' => $service->id_servicio,
-                    'mensaje' => 'Consulta aprobada en la cita #'.$id.': '.trim((string) $appointment->motivo),
-                    'estado' => 'aceptada',
-                ]);
+                    ->where('sol.id_cliente', $appointment->id_cliente)->where('s.id_abogado', $appointment->id_abogado)->whereIn('sol.estado', ['pendiente', 'aceptada'])
+                    ->orderByRaw("CASE WHEN sol.estado = 'aceptada' THEN 0 ELSE 1 END")
+                    ->select('sol.id_solicitud', 'sol.estado')->lockForUpdate()->first();
+
+                if ($existingCase) {
+                    $caseId = (int) $existingCase->id_solicitud;
+                    if ($existingCase->estado === 'pendiente') {
+                        DB::table('solicitudes')->where('id_solicitud', $caseId)->update(['estado' => 'aceptada']);
+                    }
+                } else {
+                    $serviceQuery = DB::table('servicios')->where('id_abogado', $appointment->id_abogado)->where('estado', 'activo');
+                    if (! empty($data['id_servicio'])) $serviceQuery->where('id_servicio', $data['id_servicio']);
+                    $service = $serviceQuery->orderBy('id_servicio')->lockForUpdate()->first();
+                    abort_unless($service, 409, 'El abogado debe tener al menos un servicio activo para habilitar el chat y los pagos.');
+                    $caseId = DB::table('solicitudes')->insertGetId([
+                        'id_cliente' => $appointment->id_cliente,
+                        'id_servicio' => $service->id_servicio,
+                        'mensaje' => 'Consulta aprobada en la cita #'.$id.': '.trim((string) $appointment->motivo),
+                        'estado' => 'aceptada',
+                    ]);
+                }
             }
 
             DB::table('citas')->where('id_cita', $id)->update(['id_solicitud' => $caseId, 'updated_at' => now()]);
