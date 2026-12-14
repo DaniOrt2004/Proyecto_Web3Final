@@ -40,7 +40,7 @@ test('moves SSRC msid to the audio media section when it is the only track assoc
     assert.match(result.sdp, /a=ssrc:456 msid:video-stream video-track/);
 });
 
-test('preserves browser audio attributes and codecs while leaving video untouched', () => {
+test('removes optional telephone-event payloads while preserving voice codecs and other media', () => {
     const result = normalizeRemoteDescription({
         type: 'offer',
         sdp: [
@@ -66,13 +66,22 @@ test('preserves browser audio attributes and codecs while leaving video untouche
     });
 
     const audio = result.sdp.split(/(?=^m=video)/m)[0];
-    assert.match(audio, /m=audio[^\r\n]* 111 126 110 13 8\r\n/);
+    assert.match(audio, /m=audio[^\r\n]* 111 13 8\r\n/);
     assert.match(audio, /a=rtpmap:111 opus\/48000\/2/);
+    assert.doesNotMatch(audio, /telephone-event/i);
+    assert.doesNotMatch(audio, /(?:rtpmap|fmtp|rtcp-fb):(?:126|110)\b/);
     assert.match(audio, /a=rtcp-xr:rcvr-rtt=all/);
     assert.match(audio, /a=rtcp-rsize/);
     assert.match(audio, /a=rtpmap:8 PCMA\/8000/);
     assert.match(audio, /a=rtcp-mux/);
     assert.match(result.sdp.split(/(?=^m=video)/m)[1], /a=rtpmap:126 telephone-event\/8000/);
+});
+
+test('does not remove telephone-event when it is the only audio format', () => {
+    const sdp = ['v=0', 'm=audio 9 UDP/TLS/RTP/SAVPF 126', 'a=rtpmap:126 telephone-event/8000'].join('\r\n');
+    const result = normalizeRemoteDescription({ type: 'offer', sdp });
+    assert.match(result.sdp, /m=audio[^\r\n]* 126\r\n/);
+    assert.match(result.sdp, /a=rtpmap:126 telephone-event\/8000/);
 });
 
 test('rejects descriptions that cannot be applied as a remote offer or answer', () => {
