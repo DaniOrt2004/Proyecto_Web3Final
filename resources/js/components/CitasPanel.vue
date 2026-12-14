@@ -5,13 +5,12 @@ const props = defineProps({ role: { type: String, required: true }, requests: { 
 const emit = defineEmits(['agendar-listo', 'abrir-caso', 'sesion-cambiada']);
 const appointments = ref([]), lawyers = ref([]), lawyerServices = ref([]);
 const appointmentStats = ref(null), adminPage = ref(1), adminLastPage = ref(1);
-const selectedLawyer = ref(''), selectedCase = ref(''), selectedService = ref('');
+const selectedLawyer = ref(''), selectedService = ref('');
 const motive = ref(''), loading = ref(false), busy = ref(false), error = ref(''), notice = ref('');
 const filters = reactive({ estado: '', q: '', cliente: '', abogado: '' });
 let poller, appointmentFocused = false;
 const visibleAppointments = computed(() => appointments.value.filter(item => (!filters.estado || item.estado === filters.estado)
     && (!filters.q || `${item.contacto ?? ''} ${item.cliente_nombre ?? ''} ${item.cliente_apellido ?? ''} ${item.abogado_nombre ?? ''} ${item.abogado_apellido ?? ''} ${item.id_cita}`.toLocaleLowerCase('es').includes(filters.q.toLocaleLowerCase('es')))));
-const relatedCases = computed(() => props.requests.filter(item => ['pendiente','aceptada'].includes(item.estado) && Number(item.id_abogado) === Number(selectedLawyer.value)));
 
 async function focusRequestedAppointment() {
     if (appointmentFocused || !props.initialAppointmentId) return;
@@ -99,15 +98,12 @@ async function loadLawyerServices(lawyerId) {
 
 async function book() {
     error.value = ''; notice.value = '';
-    if (!selectedLawyer.value || motive.value.trim().length < 5) { error.value = 'Selecciona un abogado e indica el motivo de consulta.'; return; }
-    if (!selectedCase.value && !selectedService.value) { error.value = 'Vincula un caso activo o selecciona un servicio para habilitar el chat y los pagos.'; return; }
+    if (!selectedLawyer.value || !selectedService.value || motive.value.trim().length < 5) { error.value = 'Selecciona un abogado y un servicio e indica el motivo de consulta.'; return; }
     busy.value = true;
     try {
-        const payload = { motivo: motive.value.trim() };
-        if (selectedCase.value) payload.id_solicitud = Number(selectedCase.value);
-        else payload.id_servicio = Number(selectedService.value);
+        const payload = { motivo: motive.value.trim(), id_servicio: Number(selectedService.value) };
         const result = await requestJson(`/api/abogados/${selectedLawyer.value}/citas`, 'POST', payload);
-        notice.value = result.message; motive.value = ''; selectedCase.value = ''; selectedService.value = '';
+        notice.value = result.message; motive.value = ''; selectedService.value = '';
         await loadAppointments(); emit('agendar-listo');
     } catch (e) { error.value = e.message; }
     finally { busy.value = false; }
@@ -124,10 +120,9 @@ async function prepararChat(appointment) {
     error.value = ''; notice.value = '';
     busy.value = true;
     try {
-        const payload = appointment.id_solicitud ? { id_solicitud: Number(appointment.id_solicitud) } : {};
-        const result = await requestJson(`/api/citas/${appointment.id_cita}/caso`, 'PATCH', payload);
+        const result = await requestJson(`/api/citas/${appointment.id_cita}/caso`, 'PATCH', {});
         notice.value = result.message;
-        await loadAppointments(); emit('agendar-listo'); emit('abrir-caso', Number(result.id_solicitud));
+        await loadAppointments(); emit('abrir-caso', Number(result.id_solicitud));
     } catch (e) { error.value = e.message; }
     finally { busy.value = false; }
 }
@@ -149,7 +144,7 @@ function refreshFromCall() { loadAppointments(); }
 function changeAdminPage(delta) { adminPage.value = Math.min(adminLastPage.value, Math.max(1, adminPage.value + delta)); loadAppointments(); }
 watch(() => props.initialLawyerId, value => { if (value) selectedLawyer.value = String(value); });
 watch(selectedLawyer, async value => {
-    selectedCase.value = ''; selectedService.value = '';
+    selectedService.value = '';
     await loadLawyerServices(value);
 });
 watch(filters, () => { adminPage.value = 1; loadAppointments(); }, { deep: true });
@@ -169,11 +164,10 @@ onUnmounted(() => { clearInterval(poller); window.removeEventListener('citas:act
 
     <template v-if="role === 'cliente'">
       <article class="card appointment-booking">
-        <h2>Solicitar una cita</h2><p class="muted">Vincula un caso activo o selecciona un servicio. Cuando el abogado confirme, tendrás un botón para abrir el chat, las llamadas y los pagos QR.</p>
+        <h2>Solicitar una cita</h2><p class="muted">Cada cita aprobada tendrá su propia solicitud y conversación para el chat, las llamadas y los pagos QR.</p>
         <form class="appointment-form" @submit.prevent="book">
           <label>Abogado<select v-model="selectedLawyer" required><option value="">Selecciona un profesional</option><option v-for="lawyer in lawyers" :key="lawyer.id_abogado" :value="String(lawyer.id_abogado)">{{ lawyer.nombre }} · {{ lawyer.ciudad }}</option></select></label>
-          <label v-if="relatedCases.length">Vincular con un caso activo<select v-model="selectedCase"><option value="">Crear solicitud desde un servicio</option><option v-for="request in relatedCases" :key="request.id_solicitud" :value="String(request.id_solicitud)">Caso #{{ request.id_solicitud }} · {{ request.servicio }} · {{ request.estado }}</option></select></label>
-          <label v-if="!selectedCase">Servicio<select v-model="selectedService" :required="!selectedCase" :disabled="!lawyerServices.length"><option value="">Selecciona un servicio</option><option v-for="service in lawyerServices" :key="service.id_servicio" :value="String(service.id_servicio)">{{ service.titulo }}<template v-if="service.precio_referencial"> · Bs {{ service.precio_referencial }}</template></option></select><small v-if="selectedLawyer && !lawyerServices.length">Este abogado no tiene servicios activos disponibles.</small></label>
+          <label>Servicio<select v-model="selectedService" required :disabled="!lawyerServices.length"><option value="">Selecciona un servicio</option><option v-for="service in lawyerServices" :key="service.id_servicio" :value="String(service.id_servicio)">{{ service.titulo }}<template v-if="service.precio_referencial"> · Bs {{ service.precio_referencial }}</template></option></select><small v-if="selectedLawyer && !lawyerServices.length">Este abogado no tiene servicios activos disponibles.</small></label>
           <label class="wide">Motivo de consulta<textarea v-model="motive" rows="3" minlength="5" maxlength="3000" required></textarea></label>
           <button :disabled="busy">{{ busy ? 'Enviando…' : 'Solicitar cita' }}</button>
         </form>

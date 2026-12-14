@@ -320,14 +320,17 @@ async function abrirCaso(request) {
 }
 
 async function abrirCasoPorId(id) {
-    await cargar();
-    if (error.value) return;
-    const request = requests.value.find(item => Number(item.id_solicitud) === Number(id));
-    if (!request || !['aceptada', 'finalizada'].includes(request.estado)) {
-        error.value = 'El caso todavía no está aprobado para abrir el chat.';
-        return;
-    }
-    await abrirCaso(request);
+    error.value = '';
+    try {
+        const requestData = await json('/api/solicitudes');
+        requests.value = requestData.solicitudes;
+        const request = requests.value.find(item => Number(item.id_solicitud) === Number(id));
+        if (!request || !['aceptada', 'finalizada'].includes(request.estado)) {
+            error.value = 'La conversación de esta cita todavía no está disponible.';
+            return;
+        }
+        await abrirCaso(request);
+    } catch (e) { error.value = e.message; }
 }
 
 async function cargarCaso() {
