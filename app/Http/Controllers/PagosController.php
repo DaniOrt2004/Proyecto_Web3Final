@@ -134,9 +134,9 @@ class PagosController extends Controller
             }
             DB::table('pagos')->where('id_pago', $pagoId)->update(['estado' => $data['estado'], 'id_revisor' => $request->user()->id_usuario, 'fecha_revision' => now()]);
             $noticeType = $data['estado'] === 'confirmado' ? 'pago_confirmado' : 'pago_rechazado';
-            $noticeText = $data['estado'] === 'confirmado' ? 'El abogado confirmó tu pago.' : 'El abogado rechazó tu comprobante de pago.';
+            $noticeText = $data['estado'] === 'confirmado' ? 'El abogado aprobó tu comprobante de pago.' : 'El abogado rechazó tu comprobante de pago.';
             Avisos::enviar((int) $case->cliente_user, $noticeType, $noticeText, ['id_solicitud' => $id, 'id_pago' => $pagoId]);
-            return response()->json(['message' => $data['estado'] === 'confirmado' ? 'Pago confirmado manualmente.' : 'Comprobante rechazado.']);
+            return response()->json(['message' => $data['estado'] === 'confirmado' ? 'Comprobante aprobado manualmente; el saldo pendiente se actualizó.' : 'Comprobante rechazado.']);
         });
     }
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class ProfesionalesController extends Controller
@@ -107,12 +106,6 @@ class ProfesionalesController extends Controller
         $lawyer->especialidades = DB::table('abogado_especialidad as ae')->join('especialidades as e', 'e.id_especialidad', '=', 'ae.id_especialidad')
             ->where('ae.id_abogado', $id)->where('e.estado', 'activo')->orderBy('e.nombre')->pluck('e.nombre');
         $lawyer->servicios = DB::table('servicios')->where('id_abogado', $id)->where('estado', 'activo')->orderBy('titulo')->get(['id_servicio', 'titulo', 'descripcion', 'precio_referencial']);
-        $dayNames = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
-        $lawyer->disponibilidad = Schema::hasTable('disponibilidad_abogado')
-            ? DB::table('disponibilidad_abogado')->where('id_abogado', $id)->where('activo', true)->orderBy('dia_semana')->orderBy('hora_inicio')->get(['dia_semana', 'hora_inicio', 'hora_fin'])->map(function ($slot) use ($dayNames) {
-                return ['dia' => $dayNames[(int) $slot->dia_semana] ?? 'Día sin definir', 'hora_inicio' => substr($slot->hora_inicio, 0, 5), 'hora_fin' => substr($slot->hora_fin, 0, 5), 'zona_horaria' => 'Bolivia (UTC−4)'];
-            })
-            : collect();
         $lawyer->resenas = DB::table('resenas as r')->join('solicitudes as sol', 'sol.id_solicitud', '=', 'r.id_solicitud')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
             ->join('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')->join('usuarios as u', 'u.id_usuario', '=', 'c.id_usuario')
             ->whereNotExists(function ($query) use ($hiddenReviewText, $visibleReviewText) {

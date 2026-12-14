@@ -81,11 +81,8 @@ class LegalConectaCoreTest extends TestCase
             $table->bigIncrements('id_senal'); $table->unsignedInteger('id_llamada'); $table->unsignedInteger('id_emisor'); $table->unsignedInteger('id_receptor');
             $table->string('tipo', 24); $table->json('contenido'); $table->timestamp('creada_at')->useCurrent();
         });
-        Schema::create('disponibilidad_abogado', function (Blueprint $table) {
-            $table->increments('id_disponibilidad'); $table->integer('id_abogado'); $table->unsignedTinyInteger('dia_semana'); $table->time('hora_inicio'); $table->time('hora_fin'); $table->unsignedInteger('duracion_minutos')->default(60); $table->boolean('activo')->default(true); $table->timestamps();
-        });
         Schema::create('citas', function (Blueprint $table) {
-            $table->increments('id_cita'); $table->integer('id_cliente'); $table->integer('id_abogado'); $table->integer('id_solicitud')->nullable(); $table->dateTime('fecha_hora_inicio'); $table->dateTime('fecha_hora_fin');
+            $table->increments('id_cita'); $table->integer('id_cliente'); $table->integer('id_abogado'); $table->integer('id_solicitud')->nullable(); $table->dateTime('fecha_hora_inicio')->nullable(); $table->dateTime('fecha_hora_fin')->nullable();
             $table->dateTime('fecha_propuesta_inicio')->nullable(); $table->dateTime('fecha_propuesta_fin')->nullable(); $table->text('motivo'); $table->string('estado', 20)->default('pendiente'); $table->string('motivo_respuesta', 1000)->nullable(); $table->timestamps();
         });
     }
@@ -173,7 +170,7 @@ class LegalConectaCoreTest extends TestCase
         $this->assertDatabaseHas('resenas', ['id_solicitud' => $requestId, 'calificacion' => 5]);
     }
 
-    public function test_appointments_respect_timezone_availability_overlaps_and_participant_permissions(): void
+    public function test_consultation_requests_need_no_schedule_and_enforce_participant_permissions(): void
     {
         \Illuminate\Support\Carbon::setTestNow('2026-12-11 08:00:00');
         try {
@@ -182,43 +179,35 @@ class LegalConectaCoreTest extends TestCase
             $lawyerId = (int) DB::table('abogados')->where('id_usuario', $lawyer->id_usuario)->value('id_abogado');
             $client = $this->usuario('cliente', 'agenda-client@example.test');
             DB::table('clientes')->insert(['id_usuario' => $client->id_usuario]);
-            $clientId = (int) DB::table('clientes')->where('id_usuario', $client->id_usuario)->value('id_cliente');
             $other = $this->usuario('cliente', 'agenda-other@example.test');
             DB::table('clientes')->insert(['id_usuario' => $other->id_usuario]);
             $admin = $this->usuario('administrador', 'agenda-admin@example.test');
 
-            $date = now('America/La_Paz')->addDays(7)->format('Y-m-d');
-            $day = (int) now('America/La_Paz')->addDays(7)->dayOfWeekIso;
-            DB::table('disponibilidad_abogado')->insert(['id_abogado' => $lawyerId, 'dia_semana' => $day, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00', 'duracion_minutos' => 30]);
-            $this->actingAs($client)->getJson("/api/abogados/{$lawyerId}/citas/disponibilidad?fecha={$date}")->assertOk()->assertJsonPath('zona_horaria', 'America/La_Paz')->assertJsonCount(6, 'horarios')->assertJsonPath('horarios.0.duracion_minutos', 30);
-            $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:00', 'duracion_minutos' => 30, 'motivo' => 'Consulta sobre un contrato'])->assertCreated()->assertJsonPath('estado', 'pendiente');
+            $firstRequest = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['motivo' => 'Consulta sobre un contrato'])->assertCreated()->assertJsonPath('estado', 'pendiente');
+            $this->assertDatabaseHas('citas', ['id_cita' => $firstRequest->json('id_cita'), 'fecha_hora_inicio' => null, 'fecha_hora_fin' => null]);
             $appointmentId = (int) DB::table('citas')->value('id_cita');
             $this->actingAs($other)->getJson('/api/citas')->assertOk()->assertJsonCount(0, 'citas');
             $this->actingAs($other)->patchJson('/api/citas/'.$appointmentId, ['accion' => 'cancelar'])->assertNotFound();
-            $this->actingAs($other)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:00', 'duracion_minutos' => 30, 'motivo' => 'Intento de duplicado'])->assertConflict();
-            $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:15', 'duracion_minutos' => 30, 'motivo' => 'Horario no alineado'])->assertUnprocessable();
-            $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:30', 'duracion_minutos' => 35, 'motivo' => 'Duración inválida'])->assertUnprocessable();
+            $this->actingAs($other)->postJson("/api/abogados/{$lawyerId}/citas", ['motivo' => 'Quisiera una consulta'])->assertCreated();
             $this->actingAs($lawyer)->patchJson('/api/citas/'.$appointmentId, ['accion' => 'confirmar'])->assertOk();
             $adminAppointments = $this->actingAs($admin)->getJson('/api/admin/citas')->assertOk()->assertJsonMissing(['motivo' => 'Consulta sobre un contrato']);
-            $adminAppointments->assertJsonPath('citas.data.0.cliente_nombre', $client->nombre)->assertJsonPath('citas.data.0.abogado_nombre', $lawyer->nombre);
+            $adminAppointments->assertJsonFragment(['cliente_nombre' => $client->nombre])->assertJsonFragment(['abogado_nombre' => $lawyer->nombre]);
             $this->actingAs($client)->postJson('/api/citas/'.$appointmentId.'/llamadas')->assertCreated();
             $this->assertDatabaseHas('llamadas', ['id_cita' => $appointmentId, 'estado' => 'ringing']);
             $this->actingAs($other)->postJson('/api/citas/'.$appointmentId.'/llamadas')->assertNotFound();
-            $next = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:30', 'duracion_minutos' => 30, 'motivo' => 'Seguimiento de una consulta'])->assertCreated();
+            $next = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['motivo' => 'Seguimiento de una consulta'])->assertCreated();
             $nextId = (int) $next->json('id_cita');
-            $this->actingAs($lawyer)->patchJson('/api/citas/'.$nextId, ['accion' => 'proponer', 'fecha' => $date, 'hora' => '10:00'])->assertOk()->assertJsonPath('estado', 'propuesta');
-            $this->actingAs($client)->patchJson('/api/citas/'.$nextId, ['accion' => 'aceptar_propuesta'])->assertOk()->assertJsonPath('estado', 'confirmada');
-            $this->assertDatabaseHas('citas', ['id_cita' => $nextId, 'estado' => 'confirmada', 'fecha_hora_inicio' => $date.' 10:00:00', 'fecha_hora_fin' => $date.' 10:30:00']);
-            $this->actingAs($client)->patchJson('/api/citas/'.$nextId, ['accion' => 'cancelar', 'motivo' => 'Cambio de agenda'])->assertOk()->assertJsonPath('estado', 'cancelada');
-            $third = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '10:30', 'duracion_minutos' => 30, 'motivo' => 'Consulta de seguimiento'])->assertCreated()->json('id_cita');
-            $this->actingAs($lawyer)->patchJson('/api/citas/'.$third, ['accion' => 'cancelar', 'motivo' => 'No podré atender en ese horario'])->assertOk()->assertJsonPath('estado', 'cancelada');
-            $fourth = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '11:00', 'duracion_minutos' => 30, 'motivo' => 'Consulta para administración'])->assertCreated()->json('id_cita');
+            $this->actingAs($lawyer)->patchJson('/api/citas/'.$nextId, ['accion' => 'proponer'])->assertUnprocessable();
+            $this->actingAs($lawyer)->patchJson('/api/citas/'.$nextId, ['accion' => 'confirmar'])->assertOk()->assertJsonPath('estado', 'confirmada');
+            $this->actingAs($client)->patchJson('/api/citas/'.$nextId, ['accion' => 'cancelar', 'motivo' => 'Ya no necesito la consulta'])->assertOk()->assertJsonPath('estado', 'cancelada');
+            $third = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['motivo' => 'Consulta de seguimiento'])->assertCreated()->json('id_cita');
+            $this->actingAs($lawyer)->patchJson('/api/citas/'.$third, ['accion' => 'cancelar', 'motivo' => 'No podremos continuar'])->assertOk()->assertJsonPath('estado', 'cancelada');
+            $fourth = $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['motivo' => 'Consulta para administración'])->assertCreated()->json('id_cita');
             $this->actingAs($admin)->patchJson('/api/admin/citas/'.$fourth, ['motivo' => 'Ajuste de agenda solicitado'])->assertOk();
             $this->assertDatabaseHas('acciones_admin', ['entidad_tipo' => 'cita', 'entidad_id' => $fourth, 'motivo' => 'Ajuste de agenda solicitado']);
             $this->actingAs($client)->getJson('/api/admin/citas')->assertForbidden();
             $adminFiltered = $this->actingAs($admin)->getJson('/api/admin/citas?cliente=agenda-client&abogado=agenda-lawyer&estado=confirmada')->assertOk()->assertJsonCount(1, 'citas.data');
-            $adminFiltered->assertJsonPath('estadisticas.total', 4)->assertJsonMissing(['motivo' => 'Consulta sobre un contrato']);
-            $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => now('America/La_Paz')->subDay()->format('Y-m-d'), 'hora' => '09:00', 'motivo' => 'Fecha pasada'])->assertUnprocessable();
+            $adminFiltered->assertJsonPath('estadisticas.total', 5)->assertJsonMissing(['motivo' => 'Consulta sobre un contrato']);
             $this->actingAs($client)->getJson('/api/notificaciones')->assertOk()->assertJsonFragment(['url' => '/panel/cliente?tab=citas&cita='.$appointmentId]);
         } finally { \Illuminate\Support\Carbon::setTestNow(); }
     }
@@ -264,11 +253,8 @@ class LegalConectaCoreTest extends TestCase
         ])->assertOk();
         $this->assertDatabaseMissing('abogado_especialidad', ['id_abogado' => $lawyerId, 'id_especialidad' => $civil]);
         $this->assertDatabaseHas('abogado_especialidad', ['id_abogado' => $lawyerId, 'id_especialidad' => $laboral]);
-        DB::table('disponibilidad_abogado')->insert(['id_abogado' => $lawyerId, 'dia_semana' => 2, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00']);
         $this->getJson('/api/abogados/'.$lawyerId)->assertOk()
             ->assertJsonPath('abogado.especialidades.0', 'Derecho Laboral')
-            ->assertJsonPath('abogado.disponibilidad.0.dia', 'Martes')
-            ->assertJsonPath('abogado.disponibilidad.0.zona_horaria', 'Bolivia (UTC−4)')
             ->assertJsonPath('abogado.descripcion', 'Perfil actualizado');
         $this->actingAs($lawyer)->getJson('/api/abogado/perfil')->assertOk()
             ->assertJsonPath('especialidades_seleccionadas.0.id_especialidad', $laboral);

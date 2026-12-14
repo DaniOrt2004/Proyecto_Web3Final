@@ -74,8 +74,6 @@ Route::prefix('api')->name('api.')->middleware(['auth', 'active.account', 'throt
         Route::put('/perfil', [ProfesionalesController::class, 'actualizar'])->name('perfil.actualizar');
         Route::post('/documentos', [ProfesionalesController::class, 'subirDocumento'])->name('documentos.store');
         Route::get('/documentos/{id}', [ProfesionalesController::class, 'documento'])->name('documentos.show');
-        Route::get('/disponibilidad', [CitasController::class, 'disponibilidadPropia'])->name('disponibilidad');
-        Route::put('/disponibilidad', [CitasController::class, 'guardarDisponibilidad'])->name('disponibilidad.actualizar');
         Route::post('/qr', [PagosController::class, 'qr'])->name('qr.actualizar');
     });
 
@@ -84,7 +82,6 @@ Route::prefix('api')->name('api.')->middleware(['auth', 'active.account', 'throt
         Route::put('/perfil', [ClientesController::class, 'actualizar'])->name('perfil.actualizar');
     });
 
-    Route::get('/abogados/{id}/citas/disponibilidad', [CitasController::class, 'disponibilidadPublica'])->whereNumber('id')->name('abogados.citas.disponibilidad');
     Route::post('/abogados/{id}/citas', [CitasController::class, 'solicitar'])->whereNumber('id')->name('abogados.citas.store');
     Route::get('/citas', [CitasController::class, 'index'])->name('citas.index');
     Route::patch('/citas/{id}', [CitasController::class, 'actualizar'])->name('citas.actualizar');
