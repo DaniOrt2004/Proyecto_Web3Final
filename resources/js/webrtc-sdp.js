@@ -13,7 +13,8 @@ export function normalizeRemoteDescription(description) {
         const lines = section.split('\r\n');
         const audioIndex = lines.findIndex(line => /^m=audio\s/.test(line));
         if (audioIndex < 0) return section;
-        let normalizedLines = lines;
+        // Opus fmtp parameters are optional; omit them for strict SDP parsers.
+        let normalizedLines = lines.filter(line => !/^a=fmtp:\d+\b/i.test(line));
 
         // Keep only Opus for audio when available. Some browser SDP parsers
         // reject otherwise valid mappings such as PCMA, DTMF, or comfort noise.

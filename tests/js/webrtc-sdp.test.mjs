@@ -70,6 +70,7 @@ test('keeps Opus and removes incompatible auxiliary audio payloads while preserv
     assert.match(audio, /a=rtpmap:111 opus\/48000\/2/);
     assert.doesNotMatch(audio, /telephone-event|\bCN\/|PCMA/i);
     assert.doesNotMatch(audio, /(?:rtpmap|fmtp|rtcp-fb):(?:126|110|13|8)\b/);
+    assert.doesNotMatch(audio, /a=fmtp:/i);
     assert.match(audio, /a=rtcp-xr:rcvr-rtt=all/);
     assert.match(audio, /a=rtcp-rsize/);
     assert.doesNotMatch(audio, /a=rtpmap:8 PCMA\/8000/);

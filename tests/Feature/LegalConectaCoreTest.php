@@ -501,13 +501,14 @@ class LegalConectaCoreTest extends TestCase
         $expectedCredential = base64_encode(hash_hmac('sha1', $ice->json('iceServers.1.username'), 'isolated-test-secret', true));
         $this->assertSame($expectedCredential, $ice->json('iceServers.1.credential'));
 
-        $offer = ['type' => 'offer', 'sdp' => "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=LegalConecta\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 126 13 8\r\na=rtpmap:111 opus/48000/2\r\na=rtpmap:126 telephone-event/8000\r\na=fmtp:126 0-16\r\na=rtpmap:13 CN/8000\r\na=rtpmap:8 PCMA/8000\r\n"];
+        $offer = ['type' => 'offer', 'sdp' => "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=LegalConecta\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 126 13 8\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:126 telephone-event/8000\r\na=fmtp:126 0-16\r\na=rtpmap:13 CN/8000\r\na=rtpmap:8 PCMA/8000\r\n"];
         $signalId = $this->actingAs($client)->postJson('/api/llamadas/'.$callId.'/senales', ['tipo' => 'offer', 'contenido' => $offer])->assertCreated()->json('id_senal');
         $receivedOffer = $this->actingAs($lawyer)->getJson('/api/llamadas/'.$callId.'/senales?after=0')->assertOk()
             ->assertJsonPath('senales.0.id_senal', $signalId)->assertJsonPath('senales.0.contenido.type', 'offer');
         $this->assertStringNotContainsString('telephone-event', $receivedOffer->json('senales.0.contenido.sdp'));
         $this->assertStringNotContainsString('CN/8000', $receivedOffer->json('senales.0.contenido.sdp'));
         $this->assertStringNotContainsString('PCMA/8000', $receivedOffer->json('senales.0.contenido.sdp'));
+        $this->assertStringNotContainsString('a=fmtp:', $receivedOffer->json('senales.0.contenido.sdp'));
         $this->assertStringContainsString('m=audio 9 UDP/TLS/RTP/SAVPF 111', $receivedOffer->json('senales.0.contenido.sdp'));
         $this->actingAs($outsider)->getJson('/api/llamadas/'.$callId.'/senales')->assertNotFound();
         $this->actingAs($lawyer)->postJson('/api/llamadas/'.$callId.'/senales/confirmar', ['ids' => [$signalId]])->assertOk();

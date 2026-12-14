@@ -29,6 +29,10 @@ class LlamadasController extends Controller
             }
             if ($audioIndex === null) continue;
 
+            // Codec fmtp parameters are optional; omit them because strict browser
+            // SDP parsers have rejected valid Opus parameters such as minptime.
+            $lines = array_values(array_filter($lines, static fn (string $line): bool => ! preg_match('/^a=fmtp:\\d+\\b/i', $line)));
+
             $opusPayloads = [];
             $optionalPayloads = [];
             foreach ($lines as $line) {
@@ -43,7 +47,7 @@ class LlamadasController extends Controller
                 $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$opusMediaPayloads]);
                 $keepPayloads = array_fill_keys($opusMediaPayloads, true);
                 $lines = array_values(array_filter($lines, static function (string $line) use ($keepPayloads): bool {
-                    return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || isset($keepPayloads[$match[1]]);
+                    return ! preg_match('/^a=(?:rtpmap|rtcp-fb):(\\d+)\\b/i', $line, $match) || isset($keepPayloads[$match[1]]);
                 }));
                 $section = implode("\n", $lines);
                 continue;
@@ -56,7 +60,7 @@ class LlamadasController extends Controller
             $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$voicePayloads]);
             $optionalPayloads = array_fill_keys($optionalPayloads, true);
             $lines = array_values(array_filter($lines, static function (string $line) use ($optionalPayloads): bool {
-                return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($optionalPayloads[$match[1]]);
+                return ! preg_match('/^a=(?:rtpmap|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($optionalPayloads[$match[1]]);
             }));
             $section = implode("\n", $lines);
         }
