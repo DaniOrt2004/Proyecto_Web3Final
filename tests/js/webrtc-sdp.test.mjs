@@ -40,7 +40,7 @@ test('moves SSRC msid to the audio media section when it is the only track assoc
     assert.match(result.sdp, /a=ssrc:456 msid:video-stream video-track/);
 });
 
-test('removes optional telephone-event and comfort-noise payloads while preserving voice codecs and other media', () => {
+test('keeps Opus and removes incompatible auxiliary audio payloads while preserving other media', () => {
     const result = normalizeRemoteDescription({
         type: 'offer',
         sdp: [
@@ -66,13 +66,13 @@ test('removes optional telephone-event and comfort-noise payloads while preservi
     });
 
     const audio = result.sdp.split(/(?=^m=video)/m)[0];
-    assert.match(audio, /m=audio[^\r\n]* 111 8\r\n/);
+    assert.match(audio, /m=audio[^\r\n]* 111\r\n/);
     assert.match(audio, /a=rtpmap:111 opus\/48000\/2/);
-    assert.doesNotMatch(audio, /telephone-event|\bCN\//i);
-    assert.doesNotMatch(audio, /(?:rtpmap|fmtp|rtcp-fb):(?:126|110|13)\b/);
+    assert.doesNotMatch(audio, /telephone-event|\bCN\/|PCMA/i);
+    assert.doesNotMatch(audio, /(?:rtpmap|fmtp|rtcp-fb):(?:126|110|13|8)\b/);
     assert.match(audio, /a=rtcp-xr:rcvr-rtt=all/);
     assert.match(audio, /a=rtcp-rsize/);
-    assert.match(audio, /a=rtpmap:8 PCMA\/8000/);
+    assert.doesNotMatch(audio, /a=rtpmap:8 PCMA\/8000/);
     assert.match(audio, /a=rtcp-mux/);
     assert.match(result.sdp.split(/(?=^m=video)/m)[1], /a=rtpmap:126 telephone-event\/8000/);
 });

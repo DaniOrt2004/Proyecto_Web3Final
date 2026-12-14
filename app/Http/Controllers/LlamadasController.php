@@ -12,9 +12,9 @@ class LlamadasController extends Controller
     private const ACTIVAS = ['ringing', 'accepted'];
 
     /**
-     * Some browser SDP parsers reject optional audio mappings such as DTMF and
-     * comfort noise. Strip those at the signaling boundary so every caller
-     * receives compatible SDP, even when a tab has a cached frontend bundle.
+     * Restrict audio signaling to Opus when it is present. Some browser SDP
+     * parsers reject otherwise valid mappings such as PCMA, DTMF, and comfort
+     * noise. Apply this at the signaling boundary for cached frontend bundles too.
      */
     private function normalizarSdpAudio(string $sdp): string
     {
@@ -29,14 +29,28 @@ class LlamadasController extends Controller
             }
             if ($audioIndex === null) continue;
 
+            $opusPayloads = [];
             $optionalPayloads = [];
             foreach ($lines as $line) {
-                if (preg_match('/^a=rtpmap:(\\d+)\\s+(?:telephone-event|CN)(?:\\/|$)/i', $line, $match)) $optionalPayloads[] = $match[1];
+                if (preg_match('/^a=rtpmap:(\\d+)\\s+opus\\/48000(?:\\/|$)/i', $line, $match)) $opusPayloads[] = $match[1];
+                elseif (preg_match('/^a=rtpmap:(\\d+)\\s+(?:telephone-event|CN)(?:\\/|$)/i', $line, $match)) $optionalPayloads[] = $match[1];
             }
-            if (! $optionalPayloads) continue;
 
             $media = preg_split('/\\s+/', trim($lines[$audioIndex])) ?: [];
-            $voicePayloads = array_values(array_diff(array_slice($media, 3), $optionalPayloads));
+            $mediaPayloads = array_slice($media, 3);
+            $opusMediaPayloads = array_values(array_intersect($mediaPayloads, $opusPayloads));
+            if ($opusMediaPayloads) {
+                $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$opusMediaPayloads]);
+                $keepPayloads = array_fill_keys($opusMediaPayloads, true);
+                $lines = array_values(array_filter($lines, static function (string $line) use ($keepPayloads): bool {
+                    return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || isset($keepPayloads[$match[1]]);
+                }));
+                $section = implode("\n", $lines);
+                continue;
+            }
+
+            if (! $optionalPayloads) continue;
+            $voicePayloads = array_values(array_diff($mediaPayloads, $optionalPayloads));
             if (! $voicePayloads) continue;
 
             $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$voicePayloads]);

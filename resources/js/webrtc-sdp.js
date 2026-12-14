@@ -15,21 +15,36 @@ export function normalizeRemoteDescription(description) {
         if (audioIndex < 0) return section;
         let normalizedLines = lines;
 
-        // DTMF and comfort-noise mappings are optional for voice. Some browser
-        // SDP parsers reject them, so remove their payloads and attributes.
+        // Keep only Opus for audio when available. Some browser SDP parsers
+        // reject otherwise valid mappings such as PCMA, DTMF, or comfort noise.
+        const opusPayloads = normalizedLines
+            .map(line => /^a=rtpmap:(\d+)\s+opus\/48000(?:\/|$)/i.exec(line)?.[1])
+            .filter(Boolean);
         const optionalPayloads = normalizedLines
             .map(line => /^a=rtpmap:(\d+)\s+(?:telephone-event|CN)(?:\/|$)/i.exec(line)?.[1])
             .filter(Boolean);
         const media = normalizedLines[audioIndex].split(/\s+/);
-        const voicePayloads = media.slice(3).filter(payload => !optionalPayloads.includes(payload));
-        if (optionalPayloads.length && voicePayloads.length) {
-            media.splice(3, media.length - 3, ...voicePayloads);
+        const mediaPayloads = media.slice(3);
+        const opusMediaPayloads = mediaPayloads.filter(payload => opusPayloads.includes(payload));
+        if (opusMediaPayloads.length) {
+            media.splice(3, media.length - 3, ...opusMediaPayloads);
             normalizedLines[audioIndex] = media.join(' ');
-            const removedPayloads = new Set(optionalPayloads);
+            const keepPayloads = new Set(opusMediaPayloads);
             normalizedLines = normalizedLines.filter(line => {
                 const attribute = /^a=(?:rtpmap|fmtp|rtcp-fb):(\d+)\b/i.exec(line);
-                return !attribute || !removedPayloads.has(attribute[1]);
+                return !attribute || keepPayloads.has(attribute[1]);
             });
+        } else if (optionalPayloads.length) {
+            const voicePayloads = mediaPayloads.filter(payload => !optionalPayloads.includes(payload));
+            if (voicePayloads.length) {
+                media.splice(3, media.length - 3, ...voicePayloads);
+                normalizedLines[audioIndex] = media.join(' ');
+                const removedPayloads = new Set(optionalPayloads);
+                normalizedLines = normalizedLines.filter(line => {
+                    const attribute = /^a=(?:rtpmap|fmtp|rtcp-fb):(\d+)\b/i.exec(line);
+                    return !attribute || !removedPayloads.has(attribute[1]);
+                });
+            }
         }
 
         const legacyMsid = /^a=ssrc:\d+ msid:([^\s]+)(?:\s+([^\s]+))?$/;
