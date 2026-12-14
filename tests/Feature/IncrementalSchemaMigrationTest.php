@@ -9,6 +9,23 @@ use Tests\TestCase;
 
 class IncrementalSchemaMigrationTest extends TestCase
 {
+    public function test_database_sessions_migration_creates_a_shared_table_and_preserves_it_on_rollback(): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+
+        $migration = require database_path('migrations/2026_12_16_000009_create_database_sessions_table.php');
+        $migration->up();
+
+        foreach (['id', 'user_id', 'ip_address', 'user_agent', 'payload', 'last_activity'] as $column) {
+            $this->assertTrue(Schema::hasColumn('sessions', $column));
+        }
+        DB::table('sessions')->insert(['id' => 'existing-session', 'payload' => 'preserve', 'last_activity' => 1]);
+        $migration->down();
+
+        $this->assertDatabaseHas('sessions', ['id' => 'existing-session', 'payload' => 'preserve']);
+    }
+
     public function test_base_migration_reproducibly_creates_tables_and_keeps_them_on_rollback(): void
     {
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);

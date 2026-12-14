@@ -33,7 +33,7 @@ ENV FILESYSTEM_DISK=private PRIVATE_STORAGE_PATH=/var/data
 ENV MYSQL_ATTR_SSL_CA=/var/www/html/storage/certificates/ca.pem
 ENV APP_URL=https://legalconecta.onrender.com DB_CONNECTION=mysql
 ENV DB_HOST=legalconecta-do675732-c1bf.e.aivencloud.com DB_PORT=17324 DB_DATABASE=legalconecta DB_USERNAME=avnadmin
-ENV SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
+ENV SESSION_DRIVER=database CACHE_STORE=file QUEUE_CONNECTION=sync
 EXPOSE 10000
 ENTRYPOINT ["/usr/local/bin/legalconecta-entrypoint"]
 CMD ["apache2-foreground"]

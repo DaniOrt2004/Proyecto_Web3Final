@@ -25,6 +25,11 @@ class LegalConectaCoreTest extends TestCase
             $table->increments('id_usuario'); $table->string('nombre', 100); $table->string('apellido', 100);
             $table->string('correo', 150)->unique(); $table->string('contrasena'); $table->string('rol'); $table->string('estado')->default('activo'); $table->timestamp('fecha_registro')->useCurrent();
         });
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary(); $table->unsignedBigInteger('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable(); $table->text('user_agent')->nullable();
+            $table->longText('payload'); $table->integer('last_activity')->index();
+        });
         Schema::create('clientes', function (Blueprint $table) {
             $table->increments('id_cliente'); $table->unsignedInteger('id_usuario')->unique(); $table->string('telefono', 20)->nullable(); $table->string('direccion', 200)->nullable(); $table->timestamp('fecha_creacion')->useCurrent();
         });
@@ -602,6 +607,8 @@ class LegalConectaCoreTest extends TestCase
 
     public function test_all_three_roles_can_log_in_and_receive_role_specific_destinations(): void
     {
+        config(['session.driver' => 'database', 'session.table' => 'sessions']);
+        $this->app['session']->forgetDrivers();
         $expected = [
             ['cliente', 'cliente-login@example.test', '/panel/cliente'],
             ['abogado', 'abogado-login@example.test', '/panel/abogado'],
@@ -623,6 +630,7 @@ class LegalConectaCoreTest extends TestCase
                 ->assertJsonPath('autenticado', true)
                 ->assertJsonPath('usuario.rol', $role);
             $this->get($destination)->assertOk();
+            $this->assertGreaterThan(0, DB::table('sessions')->count());
         }
     }
 
