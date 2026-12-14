@@ -11,64 +11,6 @@ class LlamadasController extends Controller
 {
     private const ACTIVAS = ['ringing', 'accepted'];
 
-    /**
-     * Restrict audio signaling to Opus when it is present. Some browser SDP
-     * parsers reject otherwise valid mappings such as PCMA, DTMF, and comfort
-     * noise. Apply this at the signaling boundary for cached frontend bundles too.
-     */
-    private function normalizarSdpAudio(string $sdp): string
-    {
-        $sdp = preg_replace("/\\r\\n|\\r|\\n/", "\n", $sdp) ?? $sdp;
-        $sections = preg_split('/(?=^m=)/m', $sdp) ?: [$sdp];
-
-        foreach ($sections as &$section) {
-            $lines = explode("\n", $section);
-            $audioIndex = null;
-            foreach ($lines as $index => $line) {
-                if (preg_match('/^m=audio\\s/', $line)) { $audioIndex = $index; break; }
-            }
-            if ($audioIndex === null) continue;
-
-            // Codec fmtp parameters are optional; omit them because strict browser
-            // SDP parsers have rejected valid Opus parameters such as minptime.
-            $lines = array_values(array_filter($lines, static fn (string $line): bool => ! preg_match('/^a=fmtp:\\d+\\b/i', $line)));
-
-            $opusPayloads = [];
-            $optionalPayloads = [];
-            foreach ($lines as $line) {
-                if (preg_match('/^a=rtpmap:(\\d+)\\s+opus\\/48000(?:\\/|$)/i', $line, $match)) $opusPayloads[] = $match[1];
-                elseif (preg_match('/^a=rtpmap:(\\d+)\\s+(?:telephone-event|CN)(?:\\/|$)/i', $line, $match)) $optionalPayloads[] = $match[1];
-            }
-
-            $media = preg_split('/\\s+/', trim($lines[$audioIndex])) ?: [];
-            $mediaPayloads = array_slice($media, 3);
-            $opusMediaPayloads = array_values(array_intersect($mediaPayloads, $opusPayloads));
-            if ($opusMediaPayloads) {
-                $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$opusMediaPayloads]);
-                $keepPayloads = array_fill_keys($opusMediaPayloads, true);
-                $lines = array_values(array_filter($lines, static function (string $line) use ($keepPayloads): bool {
-                    return ! preg_match('/^a=(?:rtpmap|rtcp-fb):(\\d+)\\b/i', $line, $match) || isset($keepPayloads[$match[1]]);
-                }));
-                $section = implode("\n", $lines);
-                continue;
-            }
-
-            if (! $optionalPayloads) continue;
-            $voicePayloads = array_values(array_diff($mediaPayloads, $optionalPayloads));
-            if (! $voicePayloads) continue;
-
-            $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$voicePayloads]);
-            $optionalPayloads = array_fill_keys($optionalPayloads, true);
-            $lines = array_values(array_filter($lines, static function (string $line) use ($optionalPayloads): bool {
-                return ! preg_match('/^a=(?:rtpmap|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($optionalPayloads[$match[1]]);
-            }));
-            $section = implode("\n", $lines);
-        }
-        unset($section);
-
-        return str_replace("\n", "\r\n", implode('', $sections));
-    }
-
     private function requireTables(): void
     {
         abort_unless(Schema::hasTable('llamadas') && Schema::hasTable('senales_llamada'), 503, 'Las llamadas aún no están habilitadas en esta base de datos.');
@@ -436,7 +378,7 @@ class LlamadasController extends Controller
         if ($data['tipo'] === 'answer') abort_unless($userId === (int) $call->id_receptor && $call->estado === 'accepted', 403, 'Solo la persona que acepta puede responder la oferta.');
         $recipient = $userId === (int) $call->id_iniciador ? (int) $call->id_receptor : (int) $call->id_iniciador;
         $safeContent = match ($data['tipo']) {
-            'offer', 'answer' => ['type' => $data['contenido']['type'], 'sdp' => $this->normalizarSdpAudio($data['contenido']['sdp'])],
+            'offer', 'answer' => ['type' => $data['contenido']['type'], 'sdp' => $data['contenido']['sdp']],
             default => array_intersect_key($data['contenido'], array_flip(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment'])),
         };
         $signalId = DB::transaction(function () use ($id, $userId, $recipient, $data, $safeContent) {

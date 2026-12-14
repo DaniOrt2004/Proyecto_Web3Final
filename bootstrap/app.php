@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // SDP is an opaque protocol string. Keep its CRLF terminators and any
+        // leading/trailing bytes intact through Laravel's global TrimStrings.
+        $middleware->trimStrings(except: ['contenido.sdp']);
         $middleware->alias(['active.account' => RequireActiveAccount::class]);
         // The optional LAN HTTPS development proxy runs on this machine and
         // forwards requests to Laravel through loopback only.

@@ -505,11 +505,7 @@ class LegalConectaCoreTest extends TestCase
         $signalId = $this->actingAs($client)->postJson('/api/llamadas/'.$callId.'/senales', ['tipo' => 'offer', 'contenido' => $offer])->assertCreated()->json('id_senal');
         $receivedOffer = $this->actingAs($lawyer)->getJson('/api/llamadas/'.$callId.'/senales?after=0')->assertOk()
             ->assertJsonPath('senales.0.id_senal', $signalId)->assertJsonPath('senales.0.contenido.type', 'offer');
-        $this->assertStringNotContainsString('telephone-event', $receivedOffer->json('senales.0.contenido.sdp'));
-        $this->assertStringNotContainsString('CN/8000', $receivedOffer->json('senales.0.contenido.sdp'));
-        $this->assertStringNotContainsString('PCMA/8000', $receivedOffer->json('senales.0.contenido.sdp'));
-        $this->assertStringNotContainsString('a=fmtp:', $receivedOffer->json('senales.0.contenido.sdp'));
-        $this->assertStringContainsString('m=audio 9 UDP/TLS/RTP/SAVPF 111', $receivedOffer->json('senales.0.contenido.sdp'));
+        $this->assertSame($offer['sdp'], $receivedOffer->json('senales.0.contenido.sdp'), 'SDP must survive Laravel validation, JSON storage and retrieval byte-for-byte, including the final CRLF.');
         $this->actingAs($outsider)->getJson('/api/llamadas/'.$callId.'/senales')->assertNotFound();
         $this->actingAs($lawyer)->postJson('/api/llamadas/'.$callId.'/senales/confirmar', ['ids' => [$signalId]])->assertOk();
         $this->actingAs($lawyer)->postJson('/api/llamadas/'.$callId.'/senales', ['tipo' => 'answer', 'contenido' => ['type' => 'answer', 'sdp' => $offer['sdp']]])->assertCreated();

@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import DirectorioCliente from './DirectorioCliente.vue';
 import CitasPanel from './CitasPanel.vue';
-import { normalizeRemoteDescription } from '../webrtc-sdp.js';
 
 const root = document.getElementById('panel-app');
 const role = root?.dataset.role ?? 'cliente';
@@ -421,7 +420,7 @@ async function processSignal(signal, callId) {
     if (!peerConnection) return;
     if (signal.tipo === 'offer') {
         if (peerConnection.remoteDescription) return;
-        await peerConnection.setRemoteDescription(normalizeRemoteDescription(signal.contenido));
+        await peerConnection.setRemoteDescription(signal.contenido);
         for (const candidate of pendingIceCandidates) await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
         pendingIceCandidates = [];
         const answer = await peerConnection.createAnswer();
@@ -429,7 +428,7 @@ async function processSignal(signal, callId) {
         await sendSignal(callId, 'answer', { type: answer.type, sdp: answer.sdp });
     } else if (signal.tipo === 'answer') {
         if (!peerConnection.remoteDescription) {
-            await peerConnection.setRemoteDescription(normalizeRemoteDescription(signal.contenido));
+            await peerConnection.setRemoteDescription(signal.contenido);
             for (const candidate of pendingIceCandidates) await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
             pendingIceCandidates = [];
         }
