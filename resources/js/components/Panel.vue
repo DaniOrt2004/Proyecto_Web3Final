@@ -319,6 +319,17 @@ async function abrirCaso(request) {
     if (!chatError.value) casePoller = setInterval(cargarCaso, 3000);
 }
 
+async function abrirCasoPorId(id) {
+    await cargar();
+    if (error.value) return;
+    const request = requests.value.find(item => Number(item.id_solicitud) === Number(id));
+    if (!request || !['aceptada', 'finalizada'].includes(request.estado)) {
+        error.value = 'El caso todavía no está aprobado para abrir el chat.';
+        return;
+    }
+    await abrirCaso(request);
+}
+
 async function cargarCaso() {
     if (!caseId.value || loadingCase.value) return;
     loadingCase.value = true;
@@ -827,7 +838,7 @@ onUnmounted(() => { clearInterval(casePoller); clearInterval(notificationPoller)
       <template v-else>
       <div v-if="error" class="alert error">{{ error }}</div><div v-if="callError" class="alert error">{{ callError }} <button class="secondary" @click="reintentarLlamada">Reintentar</button></div><div v-if="callFeedback" class="alert">{{ callFeedback }}</div><div v-if="notice" class="alert">{{ notice }}</div><div v-if="busy" class="muted">Procesando…</div>
       <DirectorioCliente v-if="tab === 'directorio' && role === 'cliente'" @agendar="abrirCitasParaAbogado" />
-      <CitasPanel v-if="tab === 'citas'" :role="role" :requests="requests" :initial-lawyer-id="selectedLawyer?.id_abogado ?? ''" :initial-appointment-id="initialAppointmentId" @llamar="iniciarLlamada" @llamar-video="context => iniciarLlamada(context, 'video')" @sesion-cambiada="invalidatePanelSession" />
+      <CitasPanel v-if="tab === 'citas'" :role="role" :requests="requests" :initial-lawyer-id="selectedLawyer?.id_abogado ?? ''" :initial-appointment-id="initialAppointmentId" @agendar-listo="cargar" @abrir-caso="abrirCasoPorId" @sesion-cambiada="invalidatePanelSession" />
       <template v-if="['inicio','abogados'].includes(tab) && role === 'administrador' && stats">
         <template v-if="tab === 'inicio'">
           <section class="stats admin-stats"><article><b>{{ stats.usuarios }}</b><span>Usuarios</span></article><article><b>{{ stats.clientes }}</b><span>Clientes</span></article><article><b>{{ stats.abogados }}</b><span>Abogados</span></article><article><b>{{ stats.servicios }}</b><span>Servicios</span></article><article><b>{{ stats.solicitudes }}</b><span>Solicitudes</span></article><article><b>{{ stats.resenas }}</b><span>Reseñas · promedio {{ stats.calificacion_promedio }}/5</span></article><article><b>{{ stats.pagos_confirmados }} Bs</b><span>Pagos confirmados</span></article><article><b>{{ stats.pagos_pendientes }} Bs</b><span>Pagos pendientes</span></article></section>

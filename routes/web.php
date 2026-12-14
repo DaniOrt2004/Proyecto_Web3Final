@@ -85,6 +85,7 @@ Route::prefix('api')->name('api.')->middleware(['auth', 'active.account', 'throt
     Route::post('/abogados/{id}/citas', [CitasController::class, 'solicitar'])->whereNumber('id')->name('abogados.citas.store');
     Route::get('/citas', [CitasController::class, 'index'])->name('citas.index');
     Route::patch('/citas/{id}', [CitasController::class, 'actualizar'])->name('citas.actualizar');
+    Route::patch('/citas/{id}/caso', [CitasController::class, 'vincularCaso'])->name('citas.caso.vincular');
 
     Route::prefix('casos/{id}')->name('casos.')->group(function () {
         Route::get('/mensajes', [ChatController::class, 'index'])->name('mensajes.index');
