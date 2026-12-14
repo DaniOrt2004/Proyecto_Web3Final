@@ -315,8 +315,8 @@ class CitasController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $query = DB::table('citas as c')->join('clientes as cl', 'cl.id_cliente', '=', 'c.id_cliente')->join('usuarios as uc', 'uc.id_usuario', '=', 'cl.id_usuario')
-            ->join('abogados as a', 'a.id_abogado', '=', 'c.id_abogado')->join('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
+        $query = DB::table('citas as c')->leftJoin('clientes as cl', 'cl.id_cliente', '=', 'c.id_cliente')->leftJoin('usuarios as uc', 'uc.id_usuario', '=', 'cl.id_usuario')
+            ->leftJoin('abogados as a', 'a.id_abogado', '=', 'c.id_abogado')->leftJoin('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
             ->select('c.id_cita', 'c.id_solicitud', 'c.fecha_hora_inicio', 'c.fecha_hora_fin', 'c.fecha_propuesta_inicio', 'c.fecha_propuesta_fin', 'c.estado', 'c.created_at', 'c.updated_at', 'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido', 'a.ciudad');
         if (! empty($filters['estado'])) $query->where('c.estado', $filters['estado']);
         if (! empty($filters['desde'])) $query->whereDate('c.fecha_hora_inicio', '>=', $filters['desde']);

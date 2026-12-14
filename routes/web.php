@@ -118,6 +118,7 @@ Route::prefix('api')->name('api.')->middleware(['auth', 'active.account', 'throt
         Route::get('/solicitudes', [AdministracionController::class, 'solicitudes'])->name('solicitudes.index');
         Route::get('/solicitudes/{id}', [AdministracionController::class, 'solicitudDetalle'])->name('solicitudes.show');
         Route::get('/solicitudes/{id}/conversacion', [AdministracionController::class, 'conversacionCaso'])->name('solicitudes.conversacion');
+        Route::get('/chats', [AdministracionController::class, 'conversaciones'])->name('chats.index');
         Route::get('/solicitudes/{id}/llamadas', [AdministracionController::class, 'llamadasCaso'])->name('solicitudes.llamadas');
         Route::get('/solicitudes/{id}/mensajes/{mensaje}/archivo', [AdministracionController::class, 'archivoConversacion'])->name('solicitudes.archivo');
         Route::patch('/solicitudes/{id}', [AdministracionController::class, 'estadoSolicitud'])->name('solicitudes.estado');

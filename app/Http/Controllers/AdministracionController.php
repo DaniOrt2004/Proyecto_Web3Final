@@ -199,6 +199,26 @@ class AdministracionController extends Controller
         })]);
     }
 
+    /** List case conversations without exposing message bodies or file paths. */
+    public function conversaciones(Request $request)
+    {
+        $this->autorizar($request);
+        $query = DB::table('solicitudes as sol')
+            ->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')
+            ->leftJoin('abogados as a', 'a.id_abogado', '=', 's.id_abogado')
+            ->leftJoin('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
+            ->leftJoin('clientes as c', 'c.id_cliente', '=', 'sol.id_cliente')
+            ->leftJoin('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')
+            ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('mensajes as m')->whereColumn('m.id_solicitud', 'sol.id_solicitud'))
+            ->select('sol.id_solicitud', 'sol.estado', 'sol.fecha_solicitud', 'sol.monto_acordado', 's.titulo as servicio',
+                'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido')
+            ->selectSub(fn ($sub) => $sub->from('mensajes as m')->whereColumn('m.id_solicitud', 'sol.id_solicitud')->selectRaw('COUNT(*)'), 'total_mensajes')
+            ->selectSub(fn ($sub) => $sub->from('mensajes as m')->whereColumn('m.id_solicitud', 'sol.id_solicitud')->selectRaw('MAX(fecha_envio)'), 'ultimo_mensaje_at');
+        $this->term($query, $request, ['sol.id_solicitud', 's.titulo', 'uc.nombre', 'uc.apellido', 'ua.nombre', 'ua.apellido']);
+        if ($request->filled('estado')) $query->where('sol.estado', (string) $request->input('estado'));
+        return response()->json(['chats' => $query->orderByDesc('ultimo_mensaje_at')->paginate(min(100, max(1, (int) $request->input('per_page', 30))))]);
+    }
+
     public function archivoConversacion(Request $request, int $id, int $mensaje)
     {
         $this->autorizar($request);
@@ -265,7 +285,7 @@ class AdministracionController extends Controller
     {
         $this->autorizar($request);
         abort_unless(Schema::hasTable('pagos'), 404, 'El módulo de pagos requiere la migración incremental de pagos.');
-        $query = DB::table('pagos as p')->join('solicitudes as sol', 'sol.id_solicitud', '=', 'p.id_solicitud')->join('clientes as c', 'c.id_cliente', '=', 'p.id_cliente')->join('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')->join('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')->join('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->join('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
+        $query = DB::table('pagos as p')->leftJoin('solicitudes as sol', 'sol.id_solicitud', '=', 'p.id_solicitud')->leftJoin('clientes as c', 'c.id_cliente', '=', 'p.id_cliente')->leftJoin('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')->leftJoin('servicios as s', 's.id_servicio', '=', 'sol.id_servicio')->leftJoin('abogados as a', 'a.id_abogado', '=', 's.id_abogado')->leftJoin('usuarios as ua', 'ua.id_usuario', '=', 'a.id_usuario')
             ->select('p.id_pago', 'p.id_solicitud', 'p.monto', 'p.estado', 'p.referencia', 'p.fecha_pago', 'p.fecha_revision', 'sol.monto_acordado', 'uc.nombre as cliente_nombre', 'uc.apellido as cliente_apellido', 'ua.nombre as abogado_nombre', 'ua.apellido as abogado_apellido', 's.titulo as servicio');
         if ($request->filled('estado')) $query->where('p.estado', $request->input('estado'));
         if ($request->filled('desde')) $query->whereDate('p.fecha_pago', '>=', $request->input('desde'));
@@ -275,7 +295,8 @@ class AdministracionController extends Controller
         $this->term($query, $request, ['uc.nombre', 'uc.apellido', 'ua.nombre', 'ua.apellido', 'p.referencia', 's.titulo']);
         $page = $query->orderByDesc('p.fecha_pago')->paginate(50);
         $page->getCollection()->transform(fn ($p) => [...(array) $p, 'comprobante_url' => route('api.admin.pagos.comprobante', ['id' => $p->id_pago], false)]);
-        return response()->json(['pagos' => $page]);
+        $summary = DB::table('pagos')->selectRaw('COUNT(*) as total, SUM(CASE WHEN estado = \'pendiente\' THEN 1 ELSE 0 END) as pendientes, SUM(CASE WHEN estado = \'confirmado\' THEN 1 ELSE 0 END) as confirmados, SUM(CASE WHEN estado = \'rechazado\' THEN 1 ELSE 0 END) as rechazados, COALESCE(SUM(CASE WHEN estado = \'confirmado\' THEN monto ELSE 0 END), 0) as importe_confirmado')->first();
+        return response()->json(['pagos' => $page, 'resumen' => $summary]);
     }
 
     public function comprobantePago(Request $request, int $id)

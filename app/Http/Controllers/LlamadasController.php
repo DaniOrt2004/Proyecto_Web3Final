@@ -11,6 +11,46 @@ class LlamadasController extends Controller
 {
     private const ACTIVAS = ['ringing', 'accepted'];
 
+    /**
+     * Some browser SDP parsers reject the optional DTMF telephone-event mapping.
+     * Strip it at the signaling boundary so every caller receives compatible SDP,
+     * even when their browser still has a cached frontend bundle.
+     */
+    private function normalizarSdpAudio(string $sdp): string
+    {
+        $sdp = preg_replace("/\\r\\n|\\r|\\n/", "\n", $sdp) ?? $sdp;
+        $sections = preg_split('/(?=^m=)/m', $sdp) ?: [$sdp];
+
+        foreach ($sections as &$section) {
+            $lines = explode("\n", $section);
+            $audioIndex = null;
+            foreach ($lines as $index => $line) {
+                if (preg_match('/^m=audio\\s/', $line)) { $audioIndex = $index; break; }
+            }
+            if ($audioIndex === null) continue;
+
+            $eventPayloads = [];
+            foreach ($lines as $line) {
+                if (preg_match('/^a=rtpmap:(\\d+)\\s+telephone-event\\//i', $line, $match)) $eventPayloads[] = $match[1];
+            }
+            if (! $eventPayloads) continue;
+
+            $media = preg_split('/\\s+/', trim($lines[$audioIndex])) ?: [];
+            $voicePayloads = array_values(array_diff(array_slice($media, 3), $eventPayloads));
+            if (! $voicePayloads) continue;
+
+            $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$voicePayloads]);
+            $eventPayloads = array_fill_keys($eventPayloads, true);
+            $lines = array_values(array_filter($lines, static function (string $line) use ($eventPayloads): bool {
+                return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($eventPayloads[$match[1]]);
+            }));
+            $section = implode("\n", $lines);
+        }
+        unset($section);
+
+        return str_replace("\n", "\r\n", implode('', $sections));
+    }
+
     private function requireTables(): void
     {
         abort_unless(Schema::hasTable('llamadas') && Schema::hasTable('senales_llamada'), 503, 'Las llamadas aún no están habilitadas en esta base de datos.');
@@ -378,7 +418,7 @@ class LlamadasController extends Controller
         if ($data['tipo'] === 'answer') abort_unless($userId === (int) $call->id_receptor && $call->estado === 'accepted', 403, 'Solo la persona que acepta puede responder la oferta.');
         $recipient = $userId === (int) $call->id_iniciador ? (int) $call->id_receptor : (int) $call->id_iniciador;
         $safeContent = match ($data['tipo']) {
-            'offer', 'answer' => ['type' => $data['contenido']['type'], 'sdp' => $data['contenido']['sdp']],
+            'offer', 'answer' => ['type' => $data['contenido']['type'], 'sdp' => $this->normalizarSdpAudio($data['contenido']['sdp'])],
             default => array_intersect_key($data['contenido'], array_flip(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment'])),
         };
         $signalId = DB::transaction(function () use ($id, $userId, $recipient, $data, $safeContent) {

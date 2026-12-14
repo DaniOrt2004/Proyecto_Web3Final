@@ -199,7 +199,8 @@ class LegalConectaCoreTest extends TestCase
             $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:15', 'duracion_minutos' => 30, 'motivo' => 'Horario no alineado'])->assertUnprocessable();
             $this->actingAs($client)->postJson("/api/abogados/{$lawyerId}/citas", ['fecha' => $date, 'hora' => '09:30', 'duracion_minutos' => 35, 'motivo' => 'Duración inválida'])->assertUnprocessable();
             $this->actingAs($lawyer)->patchJson('/api/citas/'.$appointmentId, ['accion' => 'confirmar'])->assertOk();
-            $this->actingAs($admin)->getJson('/api/admin/citas')->assertOk()->assertJsonMissing(['motivo' => 'Consulta sobre un contrato']);
+            $adminAppointments = $this->actingAs($admin)->getJson('/api/admin/citas')->assertOk()->assertJsonMissing(['motivo' => 'Consulta sobre un contrato']);
+            $adminAppointments->assertJsonPath('citas.data.0.cliente_nombre', $client->nombre)->assertJsonPath('citas.data.0.abogado_nombre', $lawyer->nombre);
             $this->actingAs($client)->postJson('/api/citas/'.$appointmentId.'/llamadas')->assertCreated();
             $this->assertDatabaseHas('llamadas', ['id_cita' => $appointmentId, 'estado' => 'ringing']);
             $this->actingAs($other)->postJson('/api/citas/'.$appointmentId.'/llamadas')->assertNotFound();
@@ -500,10 +501,12 @@ class LegalConectaCoreTest extends TestCase
         $expectedCredential = base64_encode(hash_hmac('sha1', $ice->json('iceServers.1.username'), 'isolated-test-secret', true));
         $this->assertSame($expectedCredential, $ice->json('iceServers.1.credential'));
 
-        $offer = ['type' => 'offer', 'sdp' => "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=LegalConecta\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n"];
+        $offer = ['type' => 'offer', 'sdp' => "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=LegalConecta\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 126\r\na=rtpmap:111 opus/48000/2\r\na=rtpmap:126 telephone-event/8000\r\na=fmtp:126 0-16\r\n"];
         $signalId = $this->actingAs($client)->postJson('/api/llamadas/'.$callId.'/senales', ['tipo' => 'offer', 'contenido' => $offer])->assertCreated()->json('id_senal');
-        $this->actingAs($lawyer)->getJson('/api/llamadas/'.$callId.'/senales?after=0')->assertOk()
+        $receivedOffer = $this->actingAs($lawyer)->getJson('/api/llamadas/'.$callId.'/senales?after=0')->assertOk()
             ->assertJsonPath('senales.0.id_senal', $signalId)->assertJsonPath('senales.0.contenido.type', 'offer');
+        $this->assertStringNotContainsString('telephone-event', $receivedOffer->json('senales.0.contenido.sdp'));
+        $this->assertStringContainsString('m=audio 9 UDP/TLS/RTP/SAVPF 111', $receivedOffer->json('senales.0.contenido.sdp'));
         $this->actingAs($outsider)->getJson('/api/llamadas/'.$callId.'/senales')->assertNotFound();
         $this->actingAs($lawyer)->postJson('/api/llamadas/'.$callId.'/senales/confirmar', ['ids' => [$signalId]])->assertOk();
         $this->actingAs($lawyer)->postJson('/api/llamadas/'.$callId.'/senales', ['tipo' => 'answer', 'contenido' => ['type' => 'answer', 'sdp' => $offer['sdp']]])->assertCreated();
@@ -686,7 +689,7 @@ class LegalConectaCoreTest extends TestCase
     {
         $client = $this->usuario('cliente', 'admin-denied-client@example.test');
         $lawyer = $this->usuario('abogado', 'admin-denied-lawyer@example.test');
-        $paths = ['/api/admin/dashboard', '/api/admin/usuarios', '/api/admin/servicios', '/api/admin/solicitudes', '/api/admin/resenas', '/api/admin/pagos', '/api/admin/auditoria'];
+        $paths = ['/api/admin/dashboard', '/api/admin/usuarios', '/api/admin/servicios', '/api/admin/solicitudes', '/api/admin/chats', '/api/admin/resenas', '/api/admin/pagos', '/api/admin/auditoria'];
         foreach ([$client, $lawyer] as $user) foreach ($paths as $path) $this->actingAs($user)->getJson($path)->assertForbidden();
     }
 
@@ -707,6 +710,8 @@ class LegalConectaCoreTest extends TestCase
         $this->actingAs($admin)->getJson('/api/casos/'.$caseId.'/llamadas')->assertNotFound();
         $this->actingAs($admin)->getJson('/api/admin/clientes/'.$client->id_usuario)->assertOk()->assertJsonPath('cliente.solicitudes.0.id_solicitud', $caseId)->assertJsonPath('cliente.pagos.0.monto', '30.00')->assertJsonMissing(['contenido' => 'Contenido jurídico privado']);
         $this->actingAs($admin)->getJson('/api/admin/solicitudes/'.$caseId)->assertOk()->assertJsonPath('pagado', '30.00')->assertJsonPath('saldo', '70.00')->assertJsonMissing(['contenido' => 'Contenido jurídico privado']);
+        $this->actingAs($admin)->getJson('/api/admin/chats')->assertOk()->assertJsonPath('chats.total', 1)->assertJsonPath('chats.data.0.id_solicitud', $caseId)->assertJsonMissing(['contenido' => 'Contenido jurídico privado']);
+        $this->actingAs($admin)->getJson('/api/admin/solicitudes/'.$caseId.'/conversacion?motivo=Revisión administrativa')->assertOk()->assertJsonPath('mensajes.0.contenido', 'Contenido jurídico privado');
     }
 
     public function test_admin_filters_and_paginates_users_and_services(): void
@@ -766,7 +771,7 @@ class LegalConectaCoreTest extends TestCase
         $serviceId = DB::table('servicios')->insertGetId(['id_abogado' => $lawyerId, 'titulo' => 'Pago', 'descripcion' => 'Texto']);
         $caseId = DB::table('solicitudes')->insertGetId(['id_cliente' => $clientId, 'id_servicio' => $serviceId, 'estado' => 'aceptada']);
         $paymentId = DB::table('pagos')->insertGetId(['id_solicitud' => $caseId, 'id_cliente' => $clientId, 'monto' => '20.00', 'comprobante_path' => 'private/admin-proof.pdf', 'estado' => 'pendiente']);
-        $this->actingAs($admin)->getJson('/api/admin/pagos?estado=pendiente')->assertOk()->assertJsonPath('pagos.total', 1)->assertJsonMissing(['comprobante_path' => 'private/admin-proof.pdf']);
+        $this->actingAs($admin)->getJson('/api/admin/pagos?estado=pendiente')->assertOk()->assertJsonPath('pagos.total', 1)->assertJsonPath('resumen.total', 1)->assertJsonPath('resumen.pendientes', 1)->assertJsonMissing(['comprobante_path' => 'private/admin-proof.pdf']);
         $this->actingAs($admin)->get('/api/admin/pagos/'.$paymentId.'/comprobante')->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->actingAs($client)->get('/api/admin/pagos/'.$paymentId.'/comprobante')->assertForbidden();
     }
