@@ -12,9 +12,9 @@ class LlamadasController extends Controller
     private const ACTIVAS = ['ringing', 'accepted'];
 
     /**
-     * Some browser SDP parsers reject the optional DTMF telephone-event mapping.
-     * Strip it at the signaling boundary so every caller receives compatible SDP,
-     * even when their browser still has a cached frontend bundle.
+     * Some browser SDP parsers reject optional audio mappings such as DTMF and
+     * comfort noise. Strip those at the signaling boundary so every caller
+     * receives compatible SDP, even when a tab has a cached frontend bundle.
      */
     private function normalizarSdpAudio(string $sdp): string
     {
@@ -29,20 +29,20 @@ class LlamadasController extends Controller
             }
             if ($audioIndex === null) continue;
 
-            $eventPayloads = [];
+            $optionalPayloads = [];
             foreach ($lines as $line) {
-                if (preg_match('/^a=rtpmap:(\\d+)\\s+telephone-event\\//i', $line, $match)) $eventPayloads[] = $match[1];
+                if (preg_match('/^a=rtpmap:(\\d+)\\s+(?:telephone-event|CN)(?:\\/|$)/i', $line, $match)) $optionalPayloads[] = $match[1];
             }
-            if (! $eventPayloads) continue;
+            if (! $optionalPayloads) continue;
 
             $media = preg_split('/\\s+/', trim($lines[$audioIndex])) ?: [];
-            $voicePayloads = array_values(array_diff(array_slice($media, 3), $eventPayloads));
+            $voicePayloads = array_values(array_diff(array_slice($media, 3), $optionalPayloads));
             if (! $voicePayloads) continue;
 
             $lines[$audioIndex] = implode(' ', [...array_slice($media, 0, 3), ...$voicePayloads]);
-            $eventPayloads = array_fill_keys($eventPayloads, true);
-            $lines = array_values(array_filter($lines, static function (string $line) use ($eventPayloads): bool {
-                return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($eventPayloads[$match[1]]);
+            $optionalPayloads = array_fill_keys($optionalPayloads, true);
+            $lines = array_values(array_filter($lines, static function (string $line) use ($optionalPayloads): bool {
+                return ! preg_match('/^a=(?:rtpmap|fmtp|rtcp-fb):(\\d+)\\b/i', $line, $match) || ! isset($optionalPayloads[$match[1]]);
             }));
             $section = implode("\n", $lines);
         }

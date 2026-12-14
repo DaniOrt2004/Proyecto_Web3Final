@@ -15,18 +15,17 @@ export function normalizeRemoteDescription(description) {
         if (audioIndex < 0) return section;
         let normalizedLines = lines;
 
-        // DTMF telephone-event is optional for a voice call. Some browser SDP
-        // stacks reject this otherwise valid dynamic RTP mapping; remove its
-        // payload and related attributes while retaining all voice codecs.
-        const eventPayloads = normalizedLines
-            .map(line => /^a=rtpmap:(\d+)\s+telephone-event\//i.exec(line)?.[1])
+        // DTMF and comfort-noise mappings are optional for voice. Some browser
+        // SDP parsers reject them, so remove their payloads and attributes.
+        const optionalPayloads = normalizedLines
+            .map(line => /^a=rtpmap:(\d+)\s+(?:telephone-event|CN)(?:\/|$)/i.exec(line)?.[1])
             .filter(Boolean);
         const media = normalizedLines[audioIndex].split(/\s+/);
-        const voicePayloads = media.slice(3).filter(payload => !eventPayloads.includes(payload));
-        if (eventPayloads.length && voicePayloads.length) {
+        const voicePayloads = media.slice(3).filter(payload => !optionalPayloads.includes(payload));
+        if (optionalPayloads.length && voicePayloads.length) {
             media.splice(3, media.length - 3, ...voicePayloads);
             normalizedLines[audioIndex] = media.join(' ');
-            const removedPayloads = new Set(eventPayloads);
+            const removedPayloads = new Set(optionalPayloads);
             normalizedLines = normalizedLines.filter(line => {
                 const attribute = /^a=(?:rtpmap|fmtp|rtcp-fb):(\d+)\b/i.exec(line);
                 return !attribute || !removedPayloads.has(attribute[1]);
